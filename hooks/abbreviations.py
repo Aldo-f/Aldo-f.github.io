@@ -250,8 +250,8 @@ def _entry_page_markdown(
     other_lang = "en" if lang == "nl" else "nl"
     lines = [
         _front_matter(title, description),
-        f"[{s['home']}](../index.md) › [{s['cheatsheet']}](../abbreviations.md) › {abbr}"
-        f" · [{s['other_lang']}]({_entry_url(entry, other_lang)})",
+        (f"[{s['home']}](../index.md) › [{s['cheatsheet']}](../abbreviations.md) › {abbr}"
+        f" · [{s['other_lang']}]({_entry_url(entry, other_lang)})"),
         "",
         f"# {title}",
         "",
@@ -340,8 +340,8 @@ def _category_page_markdown(
     other_lang = "en" if lang == "nl" else "nl"
     lines = [
         _front_matter(title, description),
-        f"[{s['home']}](../../index.md) › [{s['cheatsheet']}](../../abbreviations.md) › "
-        f"{s['category']}: {category} · [{s['other_lang']}]({_category_url(category, other_lang)})",
+        (f"[{s['home']}](../../index.md) › [{s['cheatsheet']}](../../abbreviations.md) › "
+        f"{s['category']}: {category} · [{s['other_lang']}]({_category_url(category, other_lang)})"),
         "",
         f"# {title}",
         "",
@@ -444,11 +444,11 @@ def _seo_head(page: Any) -> str:
     title = page.meta.get("title") or page.title or ""
     description = page.meta.get("description") or ""
     parts = [
-        f'<meta property="og:type" content="article">',
+        '<meta property="og:type" content="article">',
         f'<meta property="og:title" content="{html.escape(title, quote=True)}">',
         f'<meta property="og:description" content="{html.escape(description, quote=True)}">',
         f'<meta property="og:url" content="{html.escape(canonical, quote=True)}">',
-        f'<meta name="twitter:card" content="summary">',
+        '<meta name="twitter:card" content="summary">',
     ]
     # hreflang pair: swap the /nl/ prefix.
     if lang == "nl":
