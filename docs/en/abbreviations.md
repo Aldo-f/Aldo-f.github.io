@@ -2,85 +2,96 @@
 title: Abbreviations Cheatsheet
 ---
 
-<div id=\"abbreviations-page\">
-  <header class=\"page-header\">
-    <p class=\"subtitle\">
+<div id="abbreviations-page" data-lang="en">
+  <header class="page-header">
+    <p class="subtitle">
       DRY, YAGNI, TDD, SDD — and more.
-      <span id=\"count-badge\" class=\"count-badge\"></span>
+      <span id="count-badge" class="count-badge"></span>
     </p>
   </header>
 
-  <div class=\"toolbar\">
-    <div class=\"search-container\">
-      <span class=\"search-icon\" aria-hidden=\"true\">🔍</span>
+  <div class="toolbar">
+    <div class="search-container">
+      <span class="search-icon" aria-hidden="true">🔍</span>
       <input
-        type=\"search\"
-        id=\"search\"
-        class=\"search\"
-        placeholder=\"Search abbreviations or definitions…\"
-        aria-label=\"Search abbreviations\"
-        autocomplete=\"off\"
+        type="search"
+        id="search"
+        class="search"
+        placeholder="Search…  ( / to focus )"
+        aria-label="Search abbreviations"
+        autocomplete="off"
       >
     </div>
-    <select id=\"filter\" class=\"filter\" aria-label=\"Filter by category\">
-      <option value=\"\">All categories</option>
+    <select id="filter" class="filter" aria-label="Filter by category">
+      <option value="">All categories</option>
+    </select>
+    <button id="clear-btn" class="tool-btn" type="button" hidden>Clear</button>
+    <button id="toggle-all-btn" class="tool-btn" type="button">Expand all</button>
+    <select id="export-select" class="filter export-select" aria-label="Export filtered results">
+      <option value="">Export…</option>
+      <option value="json">JSON</option>
+      <option value="csv">CSV</option>
+      <option value="md">Markdown</option>
     </select>
     <button
-      id=\"add-btn\"
-      class=\"add-btn\"
-      type=\"button\"
-      aria-label=\"Add abbreviation\"
+      id="add-btn"
+      class="add-btn"
+      type="button"
+      aria-label="Add abbreviation"
     >+ Add Abbreviation</button>
   </div>
 
+  <div id="category-chips" class="category-chips" role="group" aria-label="Filter by category"></div>
+
   <!-- Add Abbreviation Modal -->
-  <div id=\"add-modal\" class=\"modal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"modal-title\" hidden>
-    <div class=\"modal-overlay\"></div>
-    <div class=\"modal-content\">
-      <h2 id=\"modal-title\">Add Abbreviation</h2>
-      <form id=\"abbr-form\" novalidate>
-        <div class=\"form-group\">
-          <label for=\"abbr-abbreviation\">Abbreviation</label>
-          <input type=\"text\" id=\"abbr-abbreviation\" name=\"abbreviation\" required
-                 pattern=\"[A-Z]{2,10}\" maxlength=\"10\"
-                 placeholder=\"e.g. OOM, TDD, CI/CD\"
-                 title=\"2-10 uppercase letters only (A-Z)\"
-                 aria-describedby=\"abbr-hint\">
-          <span id=\"abbr-hint\" class=\"hint\">2-10 uppercase letters, e.g. OOM, API</span>
+  <div id="add-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <h2 id="modal-title">Add Abbreviation</h2>
+      <form id="abbr-form" novalidate>
+        <div class="form-group">
+          <label for="abbr-abbreviation">Abbreviation</label>
+          <input type="text" id="abbr-abbreviation" name="abbreviation" required
+                 maxlength="15"
+                 placeholder="e.g. OOM, TDD, CI/CD"
+                 title="2-15 characters: letters, digits and / + . _ -"
+                 aria-describedby="abbr-hint">
+          <span id="abbr-hint" class="hint">2-15 characters, e.g. OOM, CI/CD, K3s, mTLS</span>
         </div>
-        <div class=\"form-group\">
-          <label for=\"abbr-title\">Title</label>
-          <input type=\"text\" id=\"abbr-title\" name=\"title\" required
-                 placeholder=\"e.g. Out of Memory\">
+        <div class="form-group">
+          <label for="abbr-title">Title</label>
+          <input type="text" id="abbr-title" name="title" required
+                 placeholder="e.g. Out of Memory">
         </div>
-        <div class=\"form-group\">
-          <label for=\"abbr-categories\">Categories</label>
-          <input type=\"text\" id=\"abbr-categories\" name=\"categories\" required
-                 placeholder=\"e.g. kubernetes, infrastructure, reliability\">
-          <span class=\"hint\">Comma-separated tags</span>
+        <div class="form-group">
+          <label for="abbr-categories">Categories</label>
+          <input type="text" id="abbr-categories" name="categories" required
+                 placeholder="e.g. kubernetes, infrastructure, reliability">
+          <span class="hint">Comma-separated tags</span>
         </div>
-        <div class=\"form-group\">
-          <label for=\"abbr-definition\">Definition</label>
-          <textarea id=\"abbr-definition\" name=\"definition\" required rows=\"3\"
-                    placeholder=\"A clear, concise definition...\"></textarea>
+        <div class="form-group">
+          <label for="abbr-definition">Definition</label>
+          <textarea id="abbr-definition" name="definition" required rows="3"
+                    placeholder="A clear, concise definition..."></textarea>
         </div>
-        <div class=\"form-actions\">
-          <button type=\"button\" id=\"cancel-btn\" class=\"btn-cancel\">Cancel</button>
+        <div class="form-actions">
+          <button type="button" id="cancel-btn" class="btn-cancel">Cancel</button>
           <button type="submit" id="submit-btn" class="btn-submit">Open on GitHub</button>
         </div>
-        <div id=\"form-status\" class=\"form-status\" aria-live=\"polite\"></div>
+        <div id="form-status" class="form-status" aria-live="polite"></div>
       </form>
     </div>
   </div>
 
-  <div id=\"cards\" role=\"list\" aria-live=\"polite\"></div>
+  <div id="cards" role="list" aria-live="polite"></div>
 
-  <div class=\"howto\">
+  <div class="howto">
     <h2>How to add a new abbreviation</h2>
     <p>Click the <strong>+ Add Abbreviation</strong> button above and fill in the form. It will open a pre-filled issue on GitHub for review. After your proposal is approved, it will be added to the site.</p>
     <p><strong>Requirements:</strong></p>
     <ul>
-      <li>Abbreviation: 2-10 uppercase letters (A-Z)</li>
+      <li>Abbreviation: 2-15 characters (letters, digits, / + . _ -), e.g. CI/CD, K3s, mTLS</li>
+      <li>Tip: press <kbd>/</kbd> to search, click a category chip to filter, use Copy or Export on filtered results</li>
       <li>Categories: comma-separated tags for filtering</li>
       <li>Definition: one clear sentence or short paragraph</li>
     </ul>

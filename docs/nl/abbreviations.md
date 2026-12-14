@@ -1,7 +1,7 @@
 ---
 title: Afkortingen Overzicht
 ---
-<div id="abbreviations-page">
+<div id="abbreviations-page" data-lang="nl">
   <header class="page-header">
     <p class="subtitle">
       DRY, YAGNI, TDD, SDD — en meer.
@@ -16,13 +16,21 @@ title: Afkortingen Overzicht
         type="search"
         id="search"
         class="search"
-        placeholder="Zoek afkortingen of definities…"
+        placeholder="Zoek…  ( / om te focussen )"
         aria-label="Zoek afkortingen"
         autocomplete="off"
       >
     </div>
     <select id="filter" class="filter" aria-label="Filter op categorie">
       <option value="">Alle categorieën</option>
+    </select>
+    <button id="clear-btn" class="tool-btn" type="button" hidden>Wis</button>
+    <button id="toggle-all-btn" class="tool-btn" type="button">Alles uitklappen</button>
+    <select id="export-select" class="filter export-select" aria-label="Exporteer gefilterde resultaten">
+      <option value="">Exporteer…</option>
+      <option value="json">JSON</option>
+      <option value="csv">CSV</option>
+      <option value="md">Markdown</option>
     </select>
     <a
       id="add-link"
@@ -33,6 +41,8 @@ title: Afkortingen Overzicht
       aria-label="Voeg een nieuwe afkorting toe op GitHub"
     >+ Voeg Afkorting Toe</a>
   </div>
+
+  <div id="category-chips" class="category-chips" role="group" aria-label="Filter op categorie"></div>
 
   <div id="cards" role="list" aria-live="polite"></div>
 

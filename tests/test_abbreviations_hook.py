@@ -138,3 +138,27 @@ def test_on_post_build_writes_json(tmp_path, monkeypatch):
     assert output_path.is_file()
     content = json.loads(output_path.read_text(encoding="utf-8"))
     assert content == dummy_data
+
+
+def test_parse_preserves_case_and_slashes(setup_abbrev_dir):
+    for name, abbr in [("mTLS.md", "mTLS"), ("CI_CD.md", "CI/CD"), ("K3s.md", "K3s")]:
+        path = setup_abbrev_dir / name
+        _create_abbreviation_file(path, abbr, "Title", "Security, security, Auth", "Def.")
+        result = abbrev._parse_abbreviation(path)
+        assert result["abbreviation"] == abbr
+        assert result["answers"][0]["categories"] == ["security", "auth"]
+
+
+def test_load_merges_duplicates(setup_abbrev_dir):
+    _create_abbreviation_file(setup_abbrev_dir / "A.md", "RAG", "One", "ai", "First.")
+    _create_abbreviation_file(setup_abbrev_dir / "B.md", "rag", "Two", "ai", "Second.")
+    entries = abbrev._load_abbreviations()
+    assert len(entries) == 1
+    assert len(entries[0]["answers"]) == 2
+
+
+def test_on_page_markdown_injects_for_dutch_title(monkeypatch):
+    monkeypatch.setattr(abbrev, "_abbreviations", [], raising=False)
+    out = abbrev.on_page_markdown("# X", DummyPage("Afkortingen Overzicht"), None, None)
+    assert "window.ABBREVIATIONS" in out
+    assert "fonts.googleapis.com" not in out

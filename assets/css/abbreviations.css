@@ -61,7 +61,7 @@
 #abbreviations-page .toolbar {
   display: flex;
   gap: 8px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   margin-bottom: calc(var(--md-spacing) * 1.5);
   align-items: center;
   background: var(--md-surface);
@@ -608,4 +608,48 @@
 /* Focus trap for modal */
 .modal-content:focus {
   outline: none;
+}
+/* ===== Improvements: chips, tools, copy, highlight, a11y ===== */
+#abbreviations-page .tool-btn, #abbreviations-page .copy-btn {
+  padding: 8px 12px; background: var(--md-surface-variant); color: var(--md-on-surface);
+  border: 1px solid var(--md-outline); border-radius: var(--md-radius-sm);
+  font-size: 0.8125rem; font-weight: 500; cursor: pointer; white-space: nowrap; font-family: inherit;
+}
+#abbreviations-page .tool-btn:hover, #abbreviations-page .copy-btn:hover { border-color: var(--md-primary); color: var(--md-primary); }
+#abbreviations-page .tool-btn:focus-visible, #abbreviations-page .copy-btn:focus-visible,
+#abbreviations-page .chip:focus-visible, #abbreviations-page .tag:focus-visible,
+#abbreviations-page .card-toggle:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+#abbreviations-page .category-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 16px; }
+#abbreviations-page .chip {
+  padding: 4px 12px; border-radius: 16px; border: 1px solid var(--md-outline);
+  background: var(--md-surface); color: var(--md-on-surface-variant);
+  font-size: 0.75rem; font-weight: 500; cursor: pointer; font-family: inherit;
+}
+#abbreviations-page .chip:hover { border-color: var(--md-primary); color: var(--md-primary); }
+#abbreviations-page .chip-active { background: var(--md-primary); border-color: var(--md-primary); color: #fff; }
+#abbreviations-page .card-toggle {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px;
+  background: none; border: none; cursor: pointer; text-align: left; padding: 0;
+  color: var(--md-on-surface); font-family: inherit;
+}
+#abbreviations-page .card-toggle .abbr { font-size: 1rem; font-weight: 600; white-space: nowrap; }
+#abbreviations-page .card-titles {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--md-on-surface-variant); font-size: 0.8125rem;
+}
+#abbreviations-page .card-header { gap: 10px; }
+#abbreviations-page .copy-btn { flex-shrink: 0; padding: 5px 10px; font-size: 0.75rem; }
+#abbreviations-page button.tag { border: none; cursor: pointer; font-family: inherit; }
+#abbreviations-page button.tag:hover { text-decoration: underline; }
+#abbreviations-page mark { background: #fff59d; color: inherit; padding: 0 1px; border-radius: 2px; }
+[data-md-color-scheme="slate"] #abbreviations-page mark { background: #6d5c00; color: #fff8e1; }
+#abbreviations-page .export-select { min-width: 0; }
+@media (max-width: 640px) {
+  #abbreviations-page .card-titles { display: none; }
+  #abbreviations-page .tool-btn, #abbreviations-page .export-select { flex: 1 1 40%; }
+  .modal { padding: 0.5rem; }
+  .modal-content { max-height: 95vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #abbreviations-page *, .modal-content { transition: none !important; animation: none !important; }
 }

@@ -14,7 +14,9 @@ from typing import Any
 
 ABBREVIATIONS_DIR = Path("abbreviations")
 OUTPUT_FILE = "assets/data/abbreviations.json"
-PAGE_TITLE = "Abbreviations Cheatsheet"
+PAGE_TITLES = {"Abbreviations Cheatsheet", "Afkortingen Overzicht"}
+PAGE_TITLE = "Abbreviations Cheatsheet"  # kept for backwards compat
+ABBR_RE = re.compile(r"^[A-Za-z][A-Za-z0-9/+._-]{1,14}$")
 
 _abbreviations: list[dict[str, Any]] = []
 
@@ -39,8 +41,11 @@ def _parse_abbreviation(path: Path) -> dict[str, Any] | None:
         print(f"⚠️  {path.name}: Missing 'abbreviation:' in front-matter")
         return None
 
-    abbreviation = abbreviation_match.group(1).upper()
-    if abbreviation == "NEW_ABBREVIATION":
+    abbreviation = abbreviation_match.group(1).strip("\"'")
+    if abbreviation.upper() == "NEW_ABBREVIATION":
+        return None
+    if not ABBR_RE.match(abbreviation):
+        print(f"⚠️  {path.name}: Invalid abbreviation {abbreviation!r}")
         return None
 
     answers: list[dict[str, Any]] = []
@@ -71,16 +76,18 @@ def _parse_abbreviation(path: Path) -> dict[str, Any] | None:
             print(f"⚠️  {path.name}: Section '{title}' missing 'Definition:'")
             continue
 
-        categories = [
-            category.strip()
-            for category in category_match.group(1).split(",")
-            if category.strip()
-        ]
+        categories = list(
+            dict.fromkeys(
+                category.strip().lower()
+                for category in category_match.group(1).split(",")
+                if category.strip()
+            )
+        )
         answers.append(
             {
                 "title": title,
                 "categories": categories,
-                "definition": definition_match.group(1).strip(),
+                "definition": " ".join(definition_match.group(1).split()),
             }
         )
 
@@ -93,10 +100,24 @@ def _parse_abbreviation(path: Path) -> dict[str, Any] | None:
 def _load_abbreviations() -> list[dict[str, Any]]:
     """Load and validate all abbreviation files from the repository root."""
     entries: list[dict[str, Any]] = []
+    seen: dict[str, str] = {}
     for source in sorted(ABBREVIATIONS_DIR.glob("*.md")):
         entry = _parse_abbreviation(source)
-        if entry is not None:
-            entries.append(entry)
+        if entry is None:
+            continue
+        key = entry["abbreviation"].casefold()
+        if key in seen:
+            print(
+                f"⚠️  {source.name}: Duplicate abbreviation "
+                f"{entry['abbreviation']!r} (already in {seen[key]}), merging answers"
+            )
+            for existing in entries:
+                if existing["abbreviation"].casefold() == key:
+                    existing["answers"].extend(entry["answers"])
+                    break
+            continue
+        seen[key] = source.name
+        entries.append(entry)
     entries.sort(key=lambda entry: entry["abbreviation"].casefold())
     return entries
 
@@ -111,15 +132,12 @@ def on_config(config: Any) -> Any:
 
 def on_page_markdown(markdown: str, page: Any, config: Any, files: Any) -> str:
     """Inject the build-time data into the cheatsheet page."""
-    if page.meta.get("title") == PAGE_TITLE:
-        data = json.dumps(_abbreviations, ensure_ascii=False)
-        assets = """<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400;0,500;1,400&family=Roboto:wght@300;400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
-<link rel="stylesheet" href="/assets/css/abbreviations.css">
-<script src="/assets/javascripts/abbreviations.js"></script>
-"""
+    if page.meta.get("title") in PAGE_TITLES:
+        data = json.dumps(_abbreviations, ensure_ascii=False).replace("</", "<\\/")
+        assets = (
+            '<link rel="stylesheet" href="/assets/css/abbreviations.css">\n'
+            '<script src="/assets/javascripts/abbreviations.js" defer></script>\n'
+        )
         return f"<script>window.ABBREVIATIONS = {data};</script>\n{assets}{markdown}"
     return markdown
 
