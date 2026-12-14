@@ -38,12 +38,14 @@ jobs:
         env:
           RAG_API_KEY: ${{ secrets.RAG_API_KEY }}
           GithubAccessToken: ${{ secrets.GH_TOKEN }}
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
         run: mkdocs build --strict -f mkdocs.en.yml -d site
 
       - name: Build NL site (serves at /nl/)
         env:
           RAG_API_KEY: ${{ secrets.RAG_API_KEY }}
           GithubAccessToken: ${{ secrets.GH_TOKEN }}
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
         run: mkdocs build --strict -f mkdocs.nl.yml -d site/nl
 
       - name: Upload artifact

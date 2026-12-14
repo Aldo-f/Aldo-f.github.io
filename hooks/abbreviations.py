@@ -452,7 +452,11 @@ def _seo_head(page: Any) -> str:
         f'<meta property="og:title" content="{html.escape(title, quote=True)}">',
         f'<meta property="og:description" content="{html.escape(description, quote=True)}">',
         f'<meta property="og:url" content="{html.escape(canonical, quote=True)}">',
-        '<meta name="twitter:card" content="summary">',
+        f'<meta property="og:image" content="{SITE_ORIGIN}{"/nl" if lang == "nl" else ""}/assets/images/social/abbreviations-{lang}.png">',
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="630">',
+        '<meta name="twitter:card" content="summary_large_image">',
+        f'<meta name="twitter:image" content="{SITE_ORIGIN}{"/nl" if lang == "nl" else ""}/assets/images/social/abbreviations-{lang}.png">',
     ]
     # hreflang pair: swap the /nl/ prefix.
     if lang == "nl":

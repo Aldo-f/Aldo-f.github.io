@@ -8,3 +8,4 @@ mkdocs-pivot-table==0.4.0
 mkdocs-raw-markdown==0.1.0
 
 playwright==1.63.0
+Pillow>=10.0  # social-card generation in hooks/site_makeover.py
