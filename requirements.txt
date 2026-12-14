@@ -1,11 +1,10 @@
-mkdocs
-mkdocs-material
-mkdocs-multirepo-plugin
-mkdocs-section-index
-mkdocs-autotranslate
-mkdocs-mermaid2-plugin
-pagefind
+mkdocs==1.6.1
+mkdocs-material==9.7.7
+mkdocs-multirepo-plugin==0.8.3
+mkdocs-section-index==0.3.12
+mkdocs-autotranslate==0.2.0
+mkdocs-mermaid2-plugin==1.2.3
 mkdocs-pivot-table==0.4.0
 mkdocs-raw-markdown==0.1.0
 
-playwright
+playwright==1.63.0

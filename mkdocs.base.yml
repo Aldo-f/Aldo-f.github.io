@@ -1,19 +1,30 @@
 site_name: Aldo-f docs
 site_description: >-
-  Documentation hub for Aldo Fieuw's home lab and projects:
-  Clocky, Thuis, Radio Community and the infrastructure that runs them.
+  Documentation hub for Aldo Fieuw's projects and home lab:
+  a-toolbox, Advent of Code explanations, Thuis, Clock, Radio Community,
+  Nocturna and the k3s infrastructure that runs them.
 repo_url: https://github.com/Aldo-f/Aldo-f.github.io
 repo_name: Aldo-f/Aldo-f.github.io
 theme:
   name: material
   custom_dir: overrides
+  logo: assets/images/logo.svg
+  favicon: assets/images/favicon.svg
   palette:
-    - scheme: default
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
       primary: indigo
       accent: indigo
-    - scheme: slate
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
       primary: indigo
       accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
   features:
     - navigation.top
     - navigation.footer
@@ -23,6 +34,7 @@ theme:
     - navigation.sections
     - toc.follow
     - content.image.zoom
+    - content.action.edit
 plugins:
   - autotranslate:
       languages: [en, nl]
@@ -36,23 +48,24 @@ plugins:
   - search
 extra:
   mermaid_version: "10.4.0"
-  footer_links:
-    - text: "Contact"
-      href: "contact.md"
-    - text: "Abbreviations"
-      href: "https://aldo-f.github.io/abbreviations/"
-  extra_javascript:
-    - https://unpkg.com/mermaid@10.4.0/dist/mermaid.min.js
-    - assets/js/abbreviations.js
-  extra_css:
-    - assets/css/abbreviations.css
   social:
     - icon: fontawesome/brands/github
+      name: GitHub
       link: https://github.com/Aldo-f
     - icon: fontawesome/brands/linkedin
+      name: LinkedIn
       link: https://linkedin.com/in/aldo-fieuw
     - icon: fontawesome/brands/mastodon
+      name: Mastodon
       link: https://mastodon.social/@AldoF
+# Search: Material built-in search only. Pagefind was loaded but never indexed
+# in CI and its init script only reopened Material search, so it is removed.
+extra_css:
+  - assets/css/footer.css
+extra_javascript:
+  # Single pinned mermaid CDN (was unpkg + jsdelivr across configs).
+  # Abbreviations css/js are injected by hooks/abbreviations.py only where used.
+  - https://cdn.jsdelivr.net/npm/mermaid@10.4.0/dist/mermaid.min.js
 markdown_extensions:
   - tables
   - attr_list

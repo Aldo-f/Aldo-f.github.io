@@ -2,9 +2,7 @@ INHERIT: mkdocs.base.yml
 site_url: https://aldo-f.github.io
 docs_dir: docs/en
 site_dir: site
-extra_javascript:
-  - https://cdn.jsdelivr.net/npm/mermaid@10.4.0/dist/mermaid.min.js
-  - "assets/javascripts/pagefind-init.js"
+edit_uri: edit/main/docs/en/
 extra:
   alternate:
     - name: English
@@ -13,8 +11,6 @@ extra:
     - name: Nederlands
       link: /nl/
       lang: nl
-  extra_css:
-    - assets/css/giscus-no-branding.css
 plugins:
   - search
   - blog:
@@ -58,8 +54,11 @@ plugins:
           imports:
             - docs
 nav:
+  - Home: index.md
   - About: about.md
   - Blog: blog.md
+  - All Projects: projects.md
+  - Contact: contact.md
   - Projects:
       - Abbreviations:
           - Abbreviation Feature: abbreviation-feature.md
@@ -76,6 +75,7 @@ nav:
           - 'Thuis v3': "!import https://github.com/Aldo-f/thuis?branch=v3/main"
       - Clock: "!import https://github.com/Aldo-f/clock?branch=main"
       - OpenCode Fallback Plugin: "!import https://github.com/Aldo-f/opencode-multi-model-fallback?branch=main"
+      - Radio Community: radio-community/index.md
       - Home-lab: home-lab-docs.md
       - Vaultwarden Backup: "!import https://github.com/Aldo-f/07-security-vaultwarden-backup?branch=main"
       - Nocturna: "!import https://github.com/Aldo-f/Nocturna?branch=main"

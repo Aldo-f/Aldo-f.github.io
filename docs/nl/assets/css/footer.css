@@ -1,0 +1,21 @@
+/* Site footer: semantic, theme-aware, portable beyond Material. */
+.site-footer { background: var(--md-footer-bg-color); color: var(--md-footer-fg-color); }
+.site-footer__prevnext { border-bottom: 1px solid var(--md-footer-fg-color--lighter); }
+.site-footer__main { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1.5rem; padding: 1.6rem 0.8rem 1.2rem; }
+.site-footer__brand { font-size: 1.05rem; font-weight: 700; color: var(--md-footer-fg-color); }
+.site-footer__tagline { color: var(--md-footer-fg-color--light); margin: .35rem 0 0; max-width: 34rem; }
+.site-footer__heading { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--md-footer-fg-color--light); margin: 0 0 .55rem; }
+.site-footer__links { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.site-footer__links a { color: var(--md-footer-fg-color); text-decoration: none; }
+.site-footer__links a:hover, .site-footer__links a:focus-visible { color: var(--md-accent-fg-color); text-decoration: underline; }
+.site-footer__social { display: flex; gap: .5rem; flex-wrap: wrap; }
+.site-footer__social a { color: var(--md-footer-fg-color); display: inline-flex; padding: .35rem; border: 1px solid var(--md-footer-fg-color--lighter); border-radius: 999px; }
+.site-footer__social a:hover, .site-footer__social a:focus-visible { color: var(--md-accent-fg-color); border-color: var(--md-accent-fg-color); }
+.site-footer__social svg { width: 1rem; height: 1rem; fill: currentColor; }
+.site-footer__meta { border-top: 1px solid var(--md-footer-fg-color--lighter); background: var(--md-footer-bg-color--dark); }
+.site-footer__meta-inner { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .7rem .8rem; color: var(--md-footer-fg-color--light); font-size: .72rem; }
+.site-footer__meta a { color: var(--md-footer-fg-color); }
+.site-footer__heart { color: #ef4444; display: inline-block; animation: site-footer-heartbeat 1.2s ease-in-out infinite; }
+@keyframes site-footer-heartbeat { 0%,100%{transform:scale(1)} 15%{transform:scale(1.2)} 30%{transform:scale(1)} }
+@media (prefers-reduced-motion: reduce) { .site-footer__heart { animation: none; } }
+@media (max-width: 48rem) { .site-footer__main { grid-template-columns: 1fr; gap: 1rem; } .site-footer__meta-inner { flex-direction: column; gap: .25rem; } }

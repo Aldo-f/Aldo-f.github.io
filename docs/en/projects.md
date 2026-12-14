@@ -42,9 +42,31 @@ Automated cloud backup.
 - Source: [https://github.com/Aldo-f/07-security-vaultwarden-backup](https://github.com/Aldo-f/07-security-vaultwarden-backup)
 
 
-## nocturna
+## Nocturna
 
-- Source: [repo](nocturna)
+Self-hosted kanban control center for the Hermes Agent automation engine.
+
+- Source: [https://github.com/Aldo-f/Nocturna](https://github.com/Aldo-f/Nocturna)
+
+## a-toolbox
+
+Browser toolbox with 33 client-side tools (PDF, images, text, dev utilities),
+usable with or without the Pi backend; login works via cloud fallback.
+
+- Live: [https://toolbox.vc.usful.be](https://toolbox.vc.usful.be)
+
+## Advent of Code
+
+Solvers with teaching explanations per puzzle (2015 complete, 2016 in progress).
+
+- Explanations: [https://aoc.vc.usful.be](https://aoc.vc.usful.be)
+- Source: [https://github.com/Aldo-f/advent-of-code](https://github.com/Aldo-f/advent-of-code)
+
+## Radio Community
+
+Democratic internet radio with playlist voting.
+
+- Docs: [Radio Community](radio-community/index.md)
 
 
 ## Home lab

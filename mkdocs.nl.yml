@@ -2,10 +2,7 @@ INHERIT: mkdocs.base.yml
 site_url: https://aldo-f.github.io/nl/
 docs_dir: docs/nl
 site_dir: site/nl
-extra_javascript:
-  - https://unpkg.com/mermaid@10.4.0/dist/mermaid.min.js
-  - https://unpkg.com/pagefind@latest/pagefind-ui.js
-  - "assets/javascripts/pagefind-init.js"
+edit_uri: edit/main/docs/nl/
 theme:
   language: nl
 extra:
@@ -62,6 +59,7 @@ nav:
   - Over: about.md
   - Blog: blog/index.md
   - Home-lab: home-lab-docs.md
+  - Contact: contact.md
   - Projecten:
       - Nocturna: "!import https://github.com/Aldo-f/Nocturna?branch=main"
       - Thuis:

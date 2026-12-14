@@ -1,39 +1,51 @@
-{#- Custom footer: suppress Material's separate social block (icons already in copyright.html) #}
-<footer class="md-footer">
-  {% if "navigation.footer" in features %}
-    {% if page.previous_page or page.next_page %}
-      {% if page.meta and page.meta.hide %}
-        {% set hidden = "hidden" if "footer" in page.meta.hide %}
+{% set is_nl = config.theme.language == "nl" %}
+{% set root = "/nl/" if is_nl else "/" %}
+<footer class="md-footer site-footer">
+  {% if "navigation.footer" in features and (page.previous_page or page.next_page) %}
+    {% if page.meta and page.meta.hide %}{% set hidden = "hidden" if "footer" in page.meta.hide %}{% endif %}
+    <nav class="md-footer__inner md-grid site-footer__prevnext" aria-label="{{ lang.t('footer') }}" {{ hidden }}>
+      {% if page.previous_page %}
+        <a href="{{ page.previous_page.url | url }}" class="md-footer__link md-footer__link--prev" aria-label="{{ lang.t('footer.previous') }}: {{ page.previous_page.title | e }}">
+          <div class="md-footer__button md-icon">{% include ".icons/" ~ (config.theme.icon.previous or "material/arrow-left") ~ ".svg" %}</div>
+          <div class="md-footer__title"><span class="md-footer__direction">{{ lang.t('footer.previous') }}</span><div class="md-ellipsis">{{ page.previous_page.title }}</div></div>
+        </a>
       {% endif %}
-      <nav class="md-footer__inner md-grid" aria-label="{{ lang.t('footer') }}" {{ hidden }}>
-        {% if page.previous_page %}
-          <a href="{{ page.previous_page.url | url }}" class="md-footer__link md-footer__link--prev" aria-label="{{ lang.t('footer.previous') }}: {{ page.previous_page.title | e }}">
-            <div class="md-footer__button md-icon">{% include ".icons/" ~ (config.theme.icon.previous or "material/arrow-left") ~ ".svg" %}</div>
-            <div class="md-footer__title"><span class="md-footer__direction">{{ lang.t('footer.previous') }}</span><div class="md-ellipsis">{{ page.previous_page.title }}</div></div>
-          </a>
-        {% endif %}
-        {% if page.next_page %}
-          <a href="{{ page.next_page.url | url }}" class="md-footer__link md-footer__link--next" aria-label="{{ lang.t('footer.next') }}: {{ page.next_page.title | e }}">
-            <div class="md-footer__title"><span class="md-footer__direction">{{ lang.t('footer.next') }}</span><div class="md-ellipsis">{{ page.next_page.title }}</div></div>
-            <div class="md-footer__button md-icon">{% include ".icons/" ~ (config.theme.icon.next or "material/arrow-right") ~ ".svg" %}</div>
-          </a>
-        {% endif %}
-      </nav>
-    {% endif %}
+      {% if page.next_page %}
+        <a href="{{ page.next_page.url | url }}" class="md-footer__link md-footer__link--next" aria-label="{{ lang.t('footer.next') }}: {{ page.next_page.title | e }}">
+          <div class="md-footer__title"><span class="md-footer__direction">{{ lang.t('footer.next') }}</span><div class="md-ellipsis">{{ page.next_page.title }}</div></div>
+          <div class="md-footer__button md-icon">{% include ".icons/" ~ (config.theme.icon.next or "material/arrow-right") ~ ".svg" %}</div>
+        </a>
+      {% endif %}
+    </nav>
   {% endif %}
-
-  <div class="md-footer-meta md-typeset">
-    <div class="md-footer-meta__inner md-grid">
-      {#- Top bar: full-width bg on parent, text inside container #}
-      <div style="background:#23263a; padding:0.45rem 0; margin-bottom:0.35rem; width:100%;">
-        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; padding:0 1rem;">
-          {% for link in config.extra.footer_links %}
-          <a href="{{ link.href }}" style="color:#ddd; text-decoration:underline; font-weight:500;">{{ link.text }}</a>
-          {% endfor %}
-        </div>
+  <div class="md-grid site-footer__main">
+    <div>
+      <div class="site-footer__brand">{{ config.site_name }}</div>
+      <p class="site-footer__tagline">{{ "Documentatie van de software die ik bouw en draai op mijn home lab." if is_nl else "Documentation for the software I build and run on my home lab." }}</p>
+    </div>
+    <nav aria-label="{{ 'Ontdek' if is_nl else 'Explore' }}">
+      <p class="site-footer__heading">{{ "Ontdek" if is_nl else "Explore" }}</p>
+      <ul class="site-footer__links">
+        <li><a href="{{ root }}projects/">{{ "Projecten" if is_nl else "Projects" }}</a></li>
+        <li><a href="{{ root }}blog/">Blog</a></li>
+        <li><a href="{{ root }}about/">{{ "Over" if is_nl else "About" }}</a></li>
+        <li><a href="{{ root }}contact/">Contact</a></li>
+        <li><a href="{{ root }}abbreviations/">{{ "Afkortingen" if is_nl else "Abbreviations" }}</a></li>
+      </ul>
+    </nav>
+    <div>
+      <p class="site-footer__heading">{{ "Volg" if is_nl else "Follow" }}</p>
+      <div class="site-footer__social">
+        {% for s in config.extra.social %}
+        <a href="{{ s.link }}" target="_blank" rel="{% if 'mastodon' in s.icon %}noopener me{% else %}noopener{% endif %}" aria-label="{{ s.name }}" title="{{ s.name }}">{% include ".icons/" ~ s.icon ~ ".svg" %}</a>
+        {% endfor %}
       </div>
-      {#- Bottom bar (Made with + social icons) #}
-      {% include "partials/copyright.html" %}
+    </div>
+  </div>
+  <div class="site-footer__meta">
+    <div class="md-grid site-footer__meta-inner">
+      <span>© Aldo Fieuw · {{ "Gemaakt met" if is_nl else "Made with" }} <span class="site-footer__heart" aria-hidden="true">&hearts;</span> {{ "en een beetje AI door" if is_nl else "and a tiny bit of AI by" }} <a href="https://usful.be/" target="_blank" rel="noopener">Usful</a></span>
+      <span id="build-timestamp"></span>
     </div>
   </div>
 </footer>

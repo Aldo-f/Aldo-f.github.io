@@ -23,26 +23,27 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: '3.x'
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install mkdocs-raw-markdown==0.1.0 mkdocs-pivot-table==0.4.0
           npm install
 
       - name: Build EN site (serves at root)
         env:
           RAG_API_KEY: ${{ secrets.RAG_API_KEY }}
           GithubAccessToken: ${{ secrets.GH_TOKEN }}
-        run: mkdocs build -f mkdocs.en.yml -d site
+        run: mkdocs build --strict -f mkdocs.en.yml -d site
 
       - name: Build NL site (serves at /nl/)
         env:
           RAG_API_KEY: ${{ secrets.RAG_API_KEY }}
           GithubAccessToken: ${{ secrets.GH_TOKEN }}
-        run: mkdocs build -f mkdocs.nl.yml -d site/nl
+        run: mkdocs build --strict -f mkdocs.nl.yml -d site/nl
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
