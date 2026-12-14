@@ -404,18 +404,11 @@ _CHAT_JS_TEMPLATE = """(function () {
   // before revealing the FAB. Invalid/missing API key or unreachable service → button stays hidden.
   async function checkRagHealth() {
     try {
-      const res = await fetch('https://rag.aldof.duckdns.org/search', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-Key': '{{RAG_API_KEY}}',
-        },
-        body: JSON.stringify({ question: '_health_check_', k: 1 })
-      });
+      const res = await fetch('https://rag.aldof.duckdns.org/health');
       if (!res.ok) return false;
       const json = await res.json();
       // A valid response has at least an 'answer' string with content
-      return !!(json && typeof json.answer === 'string' && json.answer.trim().length > 0);
+      return !!(json && json.status === 'ok');
     } catch (_) {
       return false;
     }
