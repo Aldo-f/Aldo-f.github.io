@@ -5,14 +5,18 @@ import os
 from pathlib import Path
 
 import pytest
+
 # Ensure the project root is on sys.path for imports
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 # Import the hook module
 from hooks import abbreviations as abbrev
 
+
 # Helper to create a simple abbreviation markdown file
-def _create_abbreviation_file(path: Path, abbreviation: str, title: str, category: str, definition: str) -> None:
+def _create_abbreviation_file(
+    path: Path, abbreviation: str, title: str, category: str, definition: str
+) -> None:
     content = f"""---
 abbreviation: {abbreviation}
 ---
@@ -23,6 +27,7 @@ abbreviation: {abbreviation}
 """
     path.write_text(content, encoding="utf-8")
 
+
 @pytest.fixture(autouse=True)
 def setup_abbrev_dir(tmp_path, monkeypatch):
     # Create a temporary abbreviation directory
@@ -32,13 +37,14 @@ def setup_abbrev_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(abbrev, "ABBREVIATIONS_DIR", abbrev_dir)
     return abbrev_dir
 
+
 def test_parse_abbreviation_valid(setup_abbrev_dir):
     # Create a valid abbreviation file (DRY.md)
     file_path = setup_abbrev_dir / "DRY.md"
     _create_abbreviation_file(
         file_path,
         abbreviation="DRY",
-        title="Don\'t Repeat Yourself",
+        title="Don't Repeat Yourself",
         category="principle",
         definition="Avoid duplication in code.",
     )
@@ -52,6 +58,7 @@ def test_parse_abbreviation_valid(setup_abbrev_dir):
     assert ans["categories"] == ["principle"]
     assert ans["definition"] == "Avoid duplication in code."
 
+
 def test_parse_abbreviation_template(setup_abbrev_dir):
     # Create a template file that should be ignored (NEW_ABBREVIATION)
     tmpl_path = setup_abbrev_dir / "TEMPLATE.md"
@@ -64,6 +71,7 @@ def test_parse_abbreviation_template(setup_abbrev_dir):
     )
     result = abbrev._parse_abbreviation(tmpl_path)
     assert result is None
+
 
 def test_load_abbreviations(setup_abbrev_dir):
     # Create two files: one valid, one template
@@ -88,9 +96,11 @@ def test_load_abbreviations(setup_abbrev_dir):
     assert len(entries) == 1
     assert entries[0]["abbreviation"] == "YAGNI"
 
+
 class DummyPage:
     def __init__(self, title):
         self.meta = {"title": title}
+
 
 def test_on_page_markdown_injects_script(monkeypatch):
     # Prepare a dummy abbreviation list
@@ -104,7 +114,9 @@ def test_on_page_markdown_injects_script(monkeypatch):
     # The original markdown should be present after the injected assets
     assert markdown in out
     # Verify JSON content matches dummy_data
-    json_part = out.split("<script>window.ABBREVIATIONS = ", 1)[1].split(";</script>", 1)[0]
+    json_part = out.split("<script>window.ABBREVIATIONS = ", 1)[1].split(
+        ";</script>", 1
+    )[0]
     parsed = json.loads(json_part)
     assert parsed == dummy_data
 
@@ -117,10 +129,11 @@ def test_on_page_markdown_injects_material_design_assets(monkeypatch):
     markdown = "# Content"
     out = abbrev.on_page_markdown(markdown, page, None, None)
     # Must inject the CSS and JS assets as absolute paths
-    assert '/assets/css/abbreviations.css' in out
-    assert '/assets/javascripts/abbreviations.js' in out
+    assert "/assets/css/abbreviations.css" in out
+    assert "/assets/javascripts/abbreviations.js" in out
     # Must inject the data for the client-side UI
-    assert 'window.ABBREVIATIONS' in out
+    assert "window.ABBREVIATIONS" in out
+
 
 def test_on_post_build_writes_json(tmp_path, monkeypatch):
     # Set up a temporary site directory
@@ -143,7 +156,9 @@ def test_on_post_build_writes_json(tmp_path, monkeypatch):
 def test_parse_preserves_case_and_slashes(setup_abbrev_dir):
     for name, abbr in [("mTLS.md", "mTLS"), ("CI_CD.md", "CI/CD"), ("K3s.md", "K3s")]:
         path = setup_abbrev_dir / name
-        _create_abbreviation_file(path, abbr, "Title", "Security, security, Auth", "Def.")
+        _create_abbreviation_file(
+            path, abbr, "Title", "Security, security, Auth", "Def."
+        )
         result = abbrev._parse_abbreviation(path)
         assert result["abbreviation"] == abbr
         assert result["answers"][0]["categories"] == ["security", "auth"]
@@ -166,19 +181,45 @@ def test_on_page_markdown_injects_for_dutch_title(monkeypatch):
 
 # ---- SEO pages, category pages, issue template ----
 
+
 def _sample_entries():
     return [
-        {"abbreviation": "CI/CD", "slug": "ci-cd", "source": "CI_CD.md",
-         "answers": [{"title": "Continuous Integration / Continuous Deployment",
-                      "categories": ["devops", "automation"],
-                      "definition": "Automated pipeline practices."}]},
-        {"abbreviation": "RAG", "slug": "rag", "source": "RAG.md",
-         "answers": [{"title": "Retrieval-Augmented Generation",
-                      "categories": ["ai", "llm"],
-                      "definition": "Retrieval grounded generation."}]},
-        {"abbreviation": "mTLS", "slug": "mtls", "source": "mTLS.md",
-         "answers": [{"title": "Mutual TLS", "categories": ["security", "devops"],
-                      "definition": "Both sides authenticate."}]},
+        {
+            "abbreviation": "CI/CD",
+            "slug": "ci-cd",
+            "source": "CI_CD.md",
+            "answers": [
+                {
+                    "title": "Continuous Integration / Continuous Deployment",
+                    "categories": ["devops", "automation"],
+                    "definition": "Automated pipeline practices.",
+                }
+            ],
+        },
+        {
+            "abbreviation": "RAG",
+            "slug": "rag",
+            "source": "RAG.md",
+            "answers": [
+                {
+                    "title": "Retrieval-Augmented Generation",
+                    "categories": ["ai", "llm"],
+                    "definition": "Retrieval grounded generation.",
+                }
+            ],
+        },
+        {
+            "abbreviation": "mTLS",
+            "slug": "mtls",
+            "source": "mTLS.md",
+            "answers": [
+                {
+                    "title": "Mutual TLS",
+                    "categories": ["security", "devops"],
+                    "definition": "Both sides authenticate.",
+                }
+            ],
+        },
     ]
 
 

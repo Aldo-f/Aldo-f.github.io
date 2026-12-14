@@ -250,8 +250,10 @@ def _entry_page_markdown(
     other_lang = "en" if lang == "nl" else "nl"
     lines = [
         _front_matter(title, description),
-        (f"[{s['home']}](../index.md) › [{s['cheatsheet']}](../abbreviations.md) › {abbr}"
-        f" · [{s['other_lang']}]({_entry_url(entry, other_lang)})"),
+        (
+            f"[{s['home']}](../index.md) › [{s['cheatsheet']}](../abbreviations.md) › {abbr}"
+            f" · [{s['other_lang']}]({_entry_url(entry, other_lang)})"
+        ),
         "",
         f"# {title}",
         "",
@@ -340,8 +342,10 @@ def _category_page_markdown(
     other_lang = "en" if lang == "nl" else "nl"
     lines = [
         _front_matter(title, description),
-        (f"[{s['home']}](../../index.md) › [{s['cheatsheet']}](../../abbreviations.md) › "
-        f"{s['category']}: {category} · [{s['other_lang']}]({_category_url(category, other_lang)})"),
+        (
+            f"[{s['home']}](../../index.md) › [{s['cheatsheet']}](../../abbreviations.md) › "
+            f"{s['category']}: {category} · [{s['other_lang']}]({_category_url(category, other_lang)})"
+        ),
         "",
         f"# {title}",
         "",
