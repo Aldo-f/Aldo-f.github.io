@@ -1,24 +1,34 @@
+---
+title: Aldo Fieuw — documentatie-hub
+description: Documentatie van Aldo Fieuws projecten en home lab — a-toolbox, Advent of Code, Thuis, Clock en de Pi/k3s-infrastructuur erachter.
+hide:
+  - toc
+---
+
+<div class="hero" markdown>
 # Aldo Fieuw — documentatie-hub
 
-Welkom. Deze site bundelt de documentatie van de software die ik bouw en draai
-op mijn home lab: zelf-gehoste mediaservices, kleine webapplicaties en de
-automatisering die alles samenhoudt.
+Software die ik bouw en draai op mijn home lab: self-hosted services, kleine
+webapplicaties en de automatisering die alles samenhoudt. Alles hier wordt
+uit de project-repositories gegenereerd, zodat wat je leest klopt met de code.
 
-Alles hier wordt rechtstreeks uit de repositories van de projecten gegenereerd,
-zodat wat je leest altijd klopt met de code.
+<div class="hero-cta">
+<a href="https://toolbox.vc.usful.be">Open a-toolbox</a>
+<a href="https://aoc.vc.usful.be">Advent of Code</a>
+<a href="blog/">Blog</a>
+</div>
+</div>
 
 ## Projecten
 
-| Project | Wat het is | Documentatie |
-|---------|------------|--------------|
-| **Clocky** | Een React-klokstudio: 13 handgebouwde klokken plus een AI-customizer | [Documentatie](/clock/docs/) · [GitHub](https://github.com/Aldo-f/clock) |
-| **Thuis** | VRT MAX-video-downloader met automatische authenticatie (v3 → v5) | [Documentatie](/thuis/docs/) · [Alle versies](/projects/) |
-| **Radio Community** | Democratische internetradio met stemmen op de playlist | [Engels](/radio-community/) |
+{{PROJECT_CARDS}}
 
 ## Begin hier
 
 - Nieuw hier? Lees [wat deze site is](about.md).
 - Recent geschreven: [de blog](blog/).
-- Draai je mijn stack mee? Zie [Home-lab documentatie](home-lab-docs.md).
+- Draai je mijn stack mee? Zie de [home-lab documentatie](home-lab-docs.md).
+- Term opzoeken? [Afkortingen](abbreviations.md).
 
-*This site is also available in [English](/).*
+*This site is also available in [English](/). Geen analytics of tracking op
+deze site.*

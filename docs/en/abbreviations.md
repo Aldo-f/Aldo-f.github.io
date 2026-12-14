@@ -13,7 +13,7 @@ description: Searchable cheatsheet of technical abbreviations (DRY, YAGNI, TDD, 
 
   <div class="toolbar">
     <div class="search-container">
-      <span class="search-icon" aria-hidden="true">🔍</span>
+      <span class="search-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
       <input
         type="search"
         id="search"
@@ -37,7 +37,7 @@ description: Searchable cheatsheet of technical abbreviations (DRY, YAGNI, TDD, 
       class="add-btn"
       type="button"
       aria-label="Add abbreviation"
-    >+ Add Abbreviation</button>
+    ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add Abbreviation</button>
   </div>
 
   <div class="abbr-layout">
@@ -52,11 +52,11 @@ description: Searchable cheatsheet of technical abbreviations (DRY, YAGNI, TDD, 
   <div id="add-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
     <div class="modal-overlay"></div>
     <div class="modal-content">
-      <button type="button" id="modal-close" class="modal-close" aria-label="Close">×</button>
-      <h2 id="modal-title">Add Abbreviation</h2>
       <form id="abbr-form" novalidate>
+      <div class="modal-header"><div><h2 id="modal-title">Add Abbreviation</h2><p class="modal-subtitle">Propose a term — opens a pre-filled GitHub issue for review.</p></div><button type="button" id="modal-close" class="modal-close" aria-label="Close">×</button></div>
+      <div class="modal-body"><div class="form-grid">
         <div class="form-group">
-          <label for="abbr-abbreviation">Abbreviation</label>
+          <div class="label-row"><label for="abbr-abbreviation">Abbreviation</label><span class="char-count" data-count-for="abbr-abbreviation"></span></div>
           <input type="text" id="abbr-abbreviation" name="abbreviation" required
                  maxlength="15"
                  placeholder="e.g. OOM, TDD, CI/CD"
@@ -66,41 +66,39 @@ description: Searchable cheatsheet of technical abbreviations (DRY, YAGNI, TDD, 
           <span id="abbr-duplicate-hint" class="hint" aria-live="polite"></span>
         </div>
         <div class="form-group">
-          <label for="abbr-title">Title</label>
+          <div class="label-row"><label for="abbr-title">Title</label><span class="char-count" data-count-for="abbr-title"></span></div>
           <input type="text" id="abbr-title" name="title" required
-                 placeholder="e.g. Out of Memory"><span class="char-count" data-count-for="abbr-title"></span>
-        </div>
-        <div class="form-group">
-          <label for="abbr-categories">Categories</label>
+                 placeholder="e.g. Out of Memory"></div>
+        <div class="form-group field-wide">
+          <div class="label-row"><label for="abbr-categories">Categories</label><span class="char-count" data-count-for="abbr-categories"></span></div>
           <input type="text" id="abbr-categories" name="categories" required
                  placeholder="e.g. kubernetes, infrastructure, reliability">
           <span class="hint">Comma-separated tags — click a suggestion to add it</span>
           <div id="cat-suggestions" class="cat-suggestions" role="group" aria-label="Suggested categories"></div>
         </div>
-        <div class="form-group">
-          <label for="abbr-definition">Definition</label>
-          <textarea id="abbr-definition" name="definition" required rows="3"
+        <div class="form-group field-wide">
+          <div class="label-row"><label for="abbr-definition">Definition</label><span class="char-count" data-count-for="abbr-definition"></span></div>
+          <textarea id="abbr-definition" name="definition" required rows="4"
                     placeholder="A clear, concise definition..."></textarea>
         </div>
-        <div class="form-group">
-          <label for="abbr-source">Source (optional)</label>
+        <div class="form-group field-wide">
+          <div class="label-row"><label for="abbr-source">Source (optional)</label><span class="char-count" data-count-for="abbr-source"></span></div>
           <input type="url" id="abbr-source" name="source" placeholder="https://…">
         </div>
-        <div class="form-group">
-          <label>Preview</label>
+        <div class="form-group field-wide preview-section">
+          <div class="label-row"><label>Preview</label></div>
           <div id="abbr-preview" aria-live="polite"></div>
           <details class="md-details">
             <summary>Generated markdown (abbreviations/&lt;ABBR&gt;.md)</summary>
             <pre id="abbr-markdown" class="md-preview"></pre>
-            <button type="button" id="copy-md-btn" class="btn-cancel">Copy markdown</button>
+            <button type="button" id="copy-md-btn" class="btn-cancel btn-ghost">Copy markdown</button>
           </details>
         </div>
-        <ul id="abbr-checklist" class="abbr-checklist" aria-live="polite"></ul>
-        <div class="form-actions">
+      </div></div>
+      <div class="modal-footer"><ul id="abbr-checklist" class="abbr-checklist" aria-live="polite"></ul><div class="form-actions">
           <button type="button" id="cancel-btn" class="btn-cancel">Cancel</button>
-          <button type="submit" id="submit-btn" class="btn-submit">Open GitHub issue form</button>
-        </div>
-        <div id="form-status" class="form-status" aria-live="polite"></div>
+          <button type="submit" id="submit-btn" class="btn-submit" disabled>Open GitHub issue form</button>
+        </div><div id="form-status" class="form-status" aria-live="polite"></div></div>
       </form>
     </div>
   </div>

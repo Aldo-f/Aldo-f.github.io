@@ -1,0 +1,84 @@
+# Single source for homepage cards, All Projects page and llms.txt.
+# Edit here only; hooks/site_makeover.py renders EN + NL from this file.
+projects:
+  - slug: a-toolbox
+    name: a-toolbox
+    status: live
+    group: apps
+    url: https://toolbox.vc.usful.be
+    repo: https://github.com/Aldo-f/a-toolbox
+    en: Browser toolbox with 33 client-side tools (PDF, images, text, dev utilities), usable with or without my Pi backend.
+    nl: Browser-toolbox met 33 client-side tools (PDF, afbeeldingen, tekst, dev-utilities), met of zonder Pi-backend.
+  - slug: advent-of-code
+    name: Advent of Code
+    status: live
+    group: apps
+    url: https://aoc.vc.usful.be
+    repo: https://github.com/Aldo-f/advent-of-code
+    en: Solvers with teaching explanations per puzzle (2015 complete, 2016 in progress).
+    nl: Solvers met uitleg per puzzel (2015 compleet, 2016 bezig).
+  - slug: abbreviations
+    name: Abbreviations
+    status: live
+    group: docs
+    docs_en: abbreviations.md
+    docs_nl: abbreviations.md
+    en: Searchable cheatsheet of technical abbreviations, with a page per term and category.
+    nl: Doorzoekbaar overzicht van technische afkortingen, met een pagina per term en categorie.
+  - slug: thuis
+    name: Thuis
+    status: live
+    group: apps
+    docs_en: thuis/docs/index.md
+    docs_nl: /thuis/docs/
+    repo: https://github.com/Aldo-f/thuis
+    en: VRT MAX video downloader with automatic auth (current v4, v5 in development, v3 archived).
+    nl: VRT MAX-video-downloader met automatische authenticatie (huidig v4, v5 in ontwikkeling, v3 gearchiveerd).
+  - slug: clock
+    name: Clock
+    status: live
+    group: apps
+    docs_en: clock/docs/index.md
+    docs_nl: /clock/docs/
+    repo: https://github.com/Aldo-f/clock
+    en: React clock studio — 13 hand-built clocks plus an AI customizer.
+    nl: React-klokstudio — 13 handgebouwde klokken plus een AI-customizer.
+  - slug: radio-community
+    name: Radio Community
+    status: wip
+    group: apps
+    docs_en: radio-community/index.md
+    docs_nl: /radio-community/
+    en: Democratic internet radio with playlist voting.
+    nl: Democratische internetradio met playlist-stemming.
+  - slug: nocturna
+    name: Nocturna
+    status: wip
+    group: home-lab
+    repo: https://github.com/Aldo-f/Nocturna
+    en: Self-hosted kanban control center for the Hermes Agent automation engine.
+    nl: Self-hosted kanban-controlcenter voor de Hermes Agent-automatisering.
+  - slug: opencode-fallback
+    name: OpenCode Multi-Model Fallback
+    status: live
+    group: docs
+    docs_en: opencode-multi-model-fallback/docs/index.md
+    repo: https://github.com/Aldo-f/opencode-multi-model-fallback
+    en: Auto-switches fallback models on rate limits.
+    nl: Schakelt automatisch naar fallback-modellen bij rate limits.
+  - slug: vaultwarden-backup
+    name: Vaultwarden Backup
+    status: live
+    group: home-lab
+    docs_en: vaultwarden-backup/docs/index.md
+    repo: https://github.com/Aldo-f/07-security-vaultwarden-backup
+    en: Automated encrypted backup of my Vaultwarden vault.
+    nl: Automatische versleutelde backup van mijn Vaultwarden-kluis.
+  - slug: home-lab
+    name: Home lab
+    status: live
+    group: home-lab
+    docs_en: home-lab-docs.md
+    docs_nl: home-lab-docs.md
+    en: Raspberry Pi 5 + k3s infrastructure that runs the self-hosted services.
+    nl: Raspberry Pi 5 + k3s-infrastructuur waarop de self-hosted services draaien.

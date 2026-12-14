@@ -1,0 +1,16 @@
+name: Link check (warn-only)
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lychee:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --exclude-path site --exclude-path site-nl "docs/**/*.md" "README.md"
+          fail: false

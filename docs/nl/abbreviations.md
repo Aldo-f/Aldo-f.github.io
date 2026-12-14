@@ -12,7 +12,7 @@ description: Doorzoekbaar overzicht van technische afkortingen (DRY, YAGNI, TDD,
 
   <div class="toolbar">
     <div class="search-container">
-      <span class="search-icon" aria-hidden="true">🔍</span>
+      <span class="search-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
       <input
         type="search"
         id="search"
@@ -36,7 +36,7 @@ description: Doorzoekbaar overzicht van technische afkortingen (DRY, YAGNI, TDD,
       class="add-btn"
       type="button"
       aria-label="Voeg afkorting toe"
-    >+ Voeg Afkorting Toe</button>
+    ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Voeg Afkorting Toe</button>
   </div>
 
   <div class="abbr-layout">
@@ -52,11 +52,11 @@ description: Doorzoekbaar overzicht van technische afkortingen (DRY, YAGNI, TDD,
   <div id="add-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
     <div class="modal-overlay"></div>
     <div class="modal-content">
-      <button type="button" id="modal-close" class="modal-close" aria-label="Close">×</button>
-      <h2 id="modal-title">Voeg Afkorting Toe</h2>
       <form id="abbr-form" novalidate>
+      <div class="modal-header"><div><h2 id="modal-title">Voeg Afkorting Toe</h2><p class="modal-subtitle">Stel een term voor — opent een vooraf ingevuld GitHub-issue ter beoordeling.</p></div><button type="button" id="modal-close" class="modal-close" aria-label="Sluiten">×</button></div>
+      <div class="modal-body"><div class="form-grid">
         <div class="form-group">
-          <label for="abbr-abbreviation">Afkorting</label>
+          <div class="label-row"><label for="abbr-abbreviation">Afkorting</label><span class="char-count" data-count-for="abbr-abbreviation"></span></div>
           <input type="text" id="abbr-abbreviation" name="abbreviation" required
                  maxlength="15"
                  placeholder="bijv. OOM, TDD, CI/CD"
@@ -66,41 +66,39 @@ description: Doorzoekbaar overzicht van technische afkortingen (DRY, YAGNI, TDD,
           <span id="abbr-duplicate-hint" class="hint" aria-live="polite"></span>
         </div>
         <div class="form-group">
-          <label for="abbr-title">Titel</label>
+          <div class="label-row"><label for="abbr-title">Titel</label><span class="char-count" data-count-for="abbr-title"></span></div>
           <input type="text" id="abbr-title" name="title" required
-                 placeholder="bijv. Out of Memory"><span class="char-count" data-count-for="abbr-title"></span>
-        </div>
-        <div class="form-group">
-          <label for="abbr-categories">Categorieën</label>
+                 placeholder="bijv. Out of Memory"></div>
+        <div class="form-group field-wide">
+          <div class="label-row"><label for="abbr-categories">Categorieën</label><span class="char-count" data-count-for="abbr-categories"></span></div>
           <input type="text" id="abbr-categories" name="categories" required
                  placeholder="bijv. kubernetes, infrastructure, reliability">
           <span class="hint">Komma-gescheiden tags — klik een suggestie om toe te voegen</span>
           <div id="cat-suggestions" class="cat-suggestions" role="group" aria-label="Voorgestelde categorieën"></div>
         </div>
-        <div class="form-group">
-          <label for="abbr-definition">Definitie</label>
-          <textarea id="abbr-definition" name="definition" required rows="3"
+        <div class="form-group field-wide">
+          <div class="label-row"><label for="abbr-definition">Definitie</label><span class="char-count" data-count-for="abbr-definition"></span></div>
+          <textarea id="abbr-definition" name="definition" required rows="4"
                     placeholder="Een duidelijke, beknopte definitie..."></textarea>
         </div>
-        <div class="form-group">
-          <label for="abbr-source">Bron (optioneel)</label>
+        <div class="form-group field-wide">
+          <div class="label-row"><label for="abbr-source">Bron (optioneel)</label><span class="char-count" data-count-for="abbr-source"></span></div>
           <input type="url" id="abbr-source" name="source" placeholder="https://…">
         </div>
-        <div class="form-group">
-          <label>Voorbeeld</label>
+        <div class="form-group field-wide preview-section">
+          <div class="label-row"><label>Voorbeeld</label></div>
           <div id="abbr-preview" aria-live="polite"></div>
           <details class="md-details">
             <summary>Gegenereerde markdown (abbreviations/&lt;ABBR&gt;.md)</summary>
             <pre id="abbr-markdown" class="md-preview"></pre>
-            <button type="button" id="copy-md-btn" class="btn-cancel">Kopieer markdown</button>
+            <button type="button" id="copy-md-btn" class="btn-cancel btn-ghost">Kopieer markdown</button>
           </details>
         </div>
-        <ul id="abbr-checklist" class="abbr-checklist" aria-live="polite"></ul>
-        <div class="form-actions">
+      </div></div>
+      <div class="modal-footer"><ul id="abbr-checklist" class="abbr-checklist" aria-live="polite"></ul><div class="form-actions">
           <button type="button" id="cancel-btn" class="btn-cancel">Annuleer</button>
-          <button type="submit" id="submit-btn" class="btn-submit">Open GitHub-issueformulier</button>
-        </div>
-        <div id="form-status" class="form-status" aria-live="polite"></div>
+          <button type="submit" id="submit-btn" class="btn-submit" disabled>Open GitHub-issueformulier</button>
+        </div><div id="form-status" class="form-status" aria-live="polite"></div></div>
       </form>
     </div>
   </div>

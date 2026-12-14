@@ -352,6 +352,7 @@
         const items = [[ABBR_RE.test(v.abbreviation), S.checkAbbr],
           [v.title.length >= 3, S.checkTitle], [v.cats.length > 0, S.checkCats],
           [v.definition.length >= 10, S.checkDef]];
+        const submitBtn = document.getElementById('submit-btn'); if (submitBtn) submitBtn.disabled = !items.every(([ok]) => ok);
         checklist.innerHTML = items.map(([ok, label]) =>
           `<li class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${escapeHtml(label)}</li>`).join('');
       }
@@ -431,6 +432,7 @@
     function openModal() {
       if (!modal) return;
       lastFocused = document.activeElement;
+      document.dispatchEvent(new CustomEvent('site:modal-open'));
       modal.hidden = false;
       document.body.style.overflow = 'hidden';
       try {

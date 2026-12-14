@@ -57,7 +57,8 @@ nav:
   - Home: index.md
   - About: about.md
   - Blog: blog.md
-  - All Projects: projects.md
+  - Projects: projects.md
+  - Abbreviations: abbreviations.md
   - Contact: contact.md
   - Projects:
       - Abbreviations:

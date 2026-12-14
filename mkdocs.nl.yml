@@ -58,6 +58,8 @@ nav:
   - Home: index.md
   - Over: about.md
   - Blog: blog/index.md
+  - Projecten: projects.md
+  - Afkortingen: abbreviations.md
   - Home-lab: home-lab-docs.md
   - Contact: contact.md
   - Projecten:

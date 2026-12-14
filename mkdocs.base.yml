@@ -27,6 +27,8 @@ theme:
         name: Switch to light mode
   features:
     - navigation.top
+    - navigation.path
+    - navigation.indexes
     - navigation.footer
     - search.highlight
     - search.share
@@ -45,7 +47,8 @@ plugins:
       blog_dir: blog
       post_date_format: yyyy-MM-dd
       archive: true
-  - search
+  - search:
+      lang: [en, nl]
 extra:
   mermaid_version: "10.4.0"
   social:
@@ -62,10 +65,9 @@ extra:
 # in CI and its init script only reopened Material search, so it is removed.
 extra_css:
   - assets/css/footer.css
-extra_javascript:
-  # Single pinned mermaid CDN (was unpkg + jsdelivr across configs).
-  # Abbreviations css/js are injected by hooks/abbreviations.py only where used.
-  - https://cdn.jsdelivr.net/npm/mermaid@10.4.0/dist/mermaid.min.js
+  - assets/css/site.css
+# mermaid loads per-page via hooks/site_makeover.py; chat/abbr assets via hooks.
+extra_javascript: []
 markdown_extensions:
   - tables
   - attr_list
@@ -87,6 +89,7 @@ hooks:
   - hooks/related_posts.py
   - hooks/dynamic_repo.py
   - hooks/chat.py
+  - hooks/site_makeover.py
   - hooks/socialmedia.py
   - hooks/mermaid_entities.py
   - hooks/build_info.py

@@ -1,10 +1,9 @@
-"""MkDocs hook: RAG chat widget (spec 005-chat-rag).
+"""MkDocs hook: RAG chat widget (AIdo).
 
-Runs inside BOTH language builds (wired via `hooks:` in mkdocs.*.yml):
-
-  1. on_config  — reads RAG_API_KEY from env, injects it into chat.js,
-                  registers the emitted chat.js and chat.css in extra_javascript/extra_css.
-  2. on_post_build — emits the chat widget files into the site directory.
+Class-based DOM, one stylesheet (assets/css/chat.css emitted from
+_CHAT_CSS), zero inline styles. Language follows the page (/nl/ -> NL).
+Z-index scale: FAB 900 < panel 910 < abbreviations modal 1000/1010.
+Opening the abbreviations modal closes the chat (site:modal-open event).
 """
 
 from __future__ import annotations
@@ -13,613 +12,200 @@ import os
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
 JS_NAME = "assets/javascripts/chat.js"
 CSS_NAME = "assets/css/chat.css"
 
-# Placeholder replaced at build time with the real API key from GitHub Secret.
-_RAG_API_KEY_PLACEHOLDER = "{{RAG_API_KEY}}"
-
-_CHAT_JS_TEMPLATE = """(function () {
+_CHAT_JS_TEMPLATE = r"""(function () {
   'use strict';
-  console.log('FreeLLM Chat Widget: Initializing...');
+  if (window.__aidoChat) return; window.__aidoChat = true;
+  const isNL = window.location.pathname.startsWith('/nl/');
+  const S = isNL ? {
+    open:'Vraag het AIdo', close:'Chat sluiten', title:'AIdo',
+    subtitle:'Antwoorden uit Aldo\u2019s OKF-docs', placeholder:'Vraag me iets\u2026',
+    send:'Versturen', sources:'Bronnen', typing:'AIdo typt', thinking:'Nog even denken\u2026',
+    error:'Er ging iets mis. Probeer het opnieuw.', retry:'Opnieuw proberen',
+    copy:'Kopieer antwoord', copied:'Gekopieerd!',
+    intro:'Hoi! Ik beantwoord vragen op basis van Aldo\u2019s documentatie.',
+    suggestions:['Wat is a-toolbox?','Hoe werkt de Vaultwarden-backup?','Wat draait er op de Pi?']
+  } : {
+    open:'Ask AIdo', close:'Close chat', title:'AIdo',
+    subtitle:'Answers from Aldo\u2019s OKF docs', placeholder:'Ask me anything\u2026',
+    send:'Send', sources:'Sources', typing:'AIdo is typing', thinking:'Still thinking\u2026',
+    error:'Something went wrong. Please try again.', retry:'Retry',
+    copy:'Copy answer', copied:'Copied!',
+    intro:'Hi! I answer questions from Aldo\u2019s documentation.',
+    suggestions:['What is a-toolbox?','How does the Vaultwarden backup work?','What runs on the Pi?']
+  };
+  const ICON_CHAT='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  const ICON_CLOSE='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  const ICON_SEND='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>';
+  const ICON_SPARK='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>';
+  let fab, panel, messagesEl, inputEl, sendBtn, isOpen=false, busy=false, lastQuestion='';
 
-  // Detect language from browser preference or URL fallback
-  const browserLang = navigator.language || navigator.userLanguage;
-  const isNL = browserLang.startsWith('nl') || window.location.pathname.startsWith('/nl/');
-  const chatTitle = isNL ? 'AIdo — je OKF assistent' : 'AIdo — your OKF assistant';
-  const chatPlaceholder = isNL ? 'Vraag me iets...' : 'Ask me anything...';
+  function el(tag, cls, text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;}
+  function scrollDown(){messagesEl.scrollTop=messagesEl.scrollHeight;}
 
-  // Chat widget state
-  let isOpen = false;
-  let messages = [];
-
-  // Create chat button
-  function createChatButton() {
-    const btn = document.createElement('button');
-    btn.id = 'chat-toggle-btn';
-    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
-    btn.style.position = 'fixed';
-    btn.style.bottom = '24px';
-    btn.style.right = '24px';
-    btn.style.width = '56px';
-    btn.style.height = '56px';
-    btn.style.borderRadius = '50%';
-    btn.style.backgroundColor = 'var(--md-primary-fg-color, #6366f1)';
-    btn.style.color = 'white';
-    btn.style.border = 'none';
-    btn.style.boxShadow = 'var(--md-shadow-z2, 0 4px 6px -1px rgba(0,0,0,0.1))';
-    btn.style.cursor = 'pointer';
-    btn.style.zIndex = '1000';
-    btn.style.display = 'flex';
-    btn.style.alignItems = 'center';
-    btn.style.justifyContent = 'center';
-    btn.style.transition = 'all 0.3s ease';
-    btn.onmouseover = () => {
-      btn.style.transform = 'scale(1.05)';
-      btn.style.backgroundColor = 'var(--md-accent-fg-color, #4f46e5)';
-    };
-    btn.onmouseout = () => {
-      btn.style.transform = 'scale(1)';
-      btn.style.backgroundColor = 'var(--md-primary-fg-color, #6366f1)';
-    };
-    btn.onclick = toggleChat;
-    document.body.appendChild(btn);
+  function addMessage(text, isUser){
+    const row=el('div','chat-row '+(isUser?'is-user':'is-ai'));
+    if(!isUser){const av=el('span','chat-avatar');av.innerHTML=ICON_SPARK;av.setAttribute('aria-hidden','true');row.appendChild(av);}
+    const wrap=el('div','chat-bubble-wrap');
+    const bubble=el('div','chat-bubble',text);wrap.appendChild(bubble);row.appendChild(wrap);
+    messagesEl.appendChild(row);scrollDown();return {row,wrap,bubble};
   }
-
-  // Create chat widget
-  function createChatWidget() {
-    const widget = document.createElement('div');
-    widget.id = 'chat-widget';
-    widget.style.position = 'fixed';
-    widget.style.bottom = '5vh';
-    widget.style.right = '2.5vw';
-    widget.style.width = '95vw';
-    widget.style.height = '90vh';
-    widget.style.backgroundColor = 'var(--md-default-bg-color, white)';
-    widget.style.borderRadius = '16px';
-    widget.style.boxShadow = 'var(--md-shadow-z2, 0 10px 25px -5px rgba(0,0,0,0.1))';
-    widget.style.display = 'flex';
-    widget.style.flexDirection = 'column';
-    widget.style.zIndex = '1000';
-    widget.style.border = '1px solid var(--md-divider-color, #e5e7eb)';
-    widget.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-    widget.style.opacity = '0';
-    widget.style.transform = 'translateY(20px)';
-    widget.style.pointerEvents = 'none';
-
-    // Chat header
-    const header = document.createElement('div');
-    header.className = 'chat-header';
-    header.style.padding = '16px';
-    header.style.borderBottom = '1px solid var(--md-divider-color, #f3f4f6)';
-    header.style.display = 'flex';
-    header.style.justifyContent = 'space-between';
-    header.style.alignItems = 'center';
-    header.style.backgroundColor = 'var(--md-default-bg-color--container, #f8fafc)';
-
-    const title = document.createElement('h3');
-    title.textContent = chatTitle;
-    title.style.margin = '0';
-    title.style.fontSize = '1.25rem';
-    title.style.fontWeight = '600';
-    title.style.color = 'var(--md-default-fg-color, #1f2937)';
-
-    const closeBtn = document.createElement('button');
-    closeBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
-    closeBtn.style.background = 'none';
-    closeBtn.style.border = 'none';
-    closeBtn.style.color = 'var(--md-default-fg-color--medium, #6b7280)';
-    closeBtn.style.fontSize = '1.25rem';
-    closeBtn.style.cursor = 'pointer';
-    closeBtn.style.padding = '4px';
-    closeBtn.style.borderRadius = '50%';
-    closeBtn.style.width = '36px';
-    closeBtn.style.height = '36px';
-    closeBtn.style.display = 'flex';
-    closeBtn.style.alignItems = 'center';
-    closeBtn.style.justifyContent = 'center';
-    closeBtn.onmouseover = () => {
-      closeBtn.style.backgroundColor = 'var(--md-default-bg-color--light, #f3f4f6)';
-    };
-    closeBtn.onmouseout = () => {
-      closeBtn.style.color = 'var(--md-default-fg-color--medium, #6b7280)';
-    };
-    closeBtn.onclick = () => {
-      closeChat();
-    };
-    header.appendChild(title);
-    header.appendChild(closeBtn);
-    widget.appendChild(header);
-
-    // Chat messages container
-    const messagesContainer = document.createElement('div');
-    messagesContainer.id = 'chat-messages';
-    messagesContainer.style.flex = '1';
-    messagesContainer.style.overflowY = 'auto';
-    messagesContainer.style.padding = '16px';
-    messagesContainer.style.display = 'flex';
-    messagesContainer.style.flexDirection = 'column';
-    messagesContainer.style.gap = '12px';
-    widget.appendChild(messagesContainer);
-
-    // Chat input
-    const inputContainer = document.createElement('div');
-    inputContainer.className = 'chat-input-container';
-    inputContainer.style.padding = '16px';
-    inputContainer.style.borderTop = '1px solid var(--md-divider-color, #f3f4f6)';
-    inputContainer.style.display = 'flex';
-    inputContainer.style.gap = '12px';
-    inputContainer.style.backgroundColor = 'var(--md-default-bg-color--container, #f8fafc)';
-
-    const input = document.createElement('input');
-    input.id = 'chat-input';
-    input.type = 'text';
-    input.placeholder = chatPlaceholder;
-    input.style.flex = '1';
-    input.style.padding = '12px 16px';
-    input.style.border = '1px solid var(--md-input-border-color, #e5e7eb)';
-    input.style.borderRadius = '12px';
-    input.style.fontSize = '1rem';
-    input.style.outline = 'none';
-    input.style.transition = 'border-color 0.2s ease';
-    input.onfocus = () => {
-      input.style.borderColor = 'var(--md-primary-fg-color, #6366f1)';
-    };
-    input.onblur = () => {
-      input.style.borderColor = 'var(--md-input-border-color, #e5e7eb)';
-    };
-    input.onkeypress = (e) => {
-      if (e.key === 'Enter') {
-        sendMessage();
-      }
-    };
-
-    const sendBtn = document.createElement('button');
-    sendBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>';
-    sendBtn.style.backgroundColor = 'var(--md-primary-fg-color, #6366f1)';
-    sendBtn.style.color = 'white';
-    sendBtn.style.border = 'none';
-    sendBtn.style.borderRadius = '50%';
-    sendBtn.style.width = '40px';
-    sendBtn.style.height = '40px';
-    sendBtn.style.cursor = 'pointer';
-    sendBtn.style.display = 'flex';
-    sendBtn.style.alignItems = 'center';
-    sendBtn.style.justifyContent = 'center';
-    sendBtn.style.boxShadow = 'var(--md-shadow-z1, 0 2px 4px -1px rgba(0,0,0,0.1))';
-    sendBtn.onmouseover = () => {
-      sendBtn.style.backgroundColor = 'var(--md-accent-fg-color, #4f46e5)';
-    };
-    sendBtn.onmouseout = () => {
-      sendBtn.style.backgroundColor = 'var(--md-primary-fg-color, #6366f1)';
-    };
-    sendBtn.onclick = sendMessage;
-
-    inputContainer.appendChild(input);
-    inputContainer.appendChild(sendBtn);
-    widget.appendChild(inputContainer);
-
-    document.body.appendChild(widget);
+  function addSources(wrap, sources){
+    const ok=(sources||[]).filter(s=>{try{const u=new URL(s.url||s.link||'');return u.protocol==='https:';}catch(e){return false;}});
+    if(!ok.length)return;
+    const box=el('div','chat-sources');box.appendChild(el('span','chat-sources-label',S.sources));
+    ok.forEach(s=>{const a=el('a','chat-source-chip',s.title||s.source||'Reference');
+      a.href=s.url||s.link;a.target='_blank';a.rel='noopener noreferrer';box.appendChild(a);});
+    wrap.appendChild(box);scrollDown();
   }
-
-  function toggleChat() {
-    isOpen = !isOpen;
-    const widget = document.getElementById('chat-widget');
-    if (isOpen) {
-      widget.style.opacity = '1';
-      widget.style.transform = 'translateY(0)';
-      widget.style.pointerEvents = 'all';
-      document.getElementById('chat-input').focus();
-    } else {
-      widget.style.opacity = '0';
-      widget.style.transform = 'translateY(20px)';
-      widget.style.pointerEvents = 'none';
-    }
+  function addCopy(wrap, text){
+    const b=el('button','chat-copy',S.copy);b.type='button';
+    b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text);b.textContent=S.copied;setTimeout(()=>b.textContent=S.copy,1600);}catch(e){}});
+    wrap.appendChild(b);
   }
-
-  function closeChat() {
-    isOpen = false;
-    const widget = document.getElementById('chat-widget');
-    widget.style.opacity = '0';
-    widget.style.transform = 'translateY(20px)';
-    widget.style.pointerEvents = 'none';
+  function showError(question){
+    const row=el('div','chat-row is-ai');const av=el('span','chat-avatar');av.innerHTML=ICON_SPARK;row.appendChild(av);
+    const card=el('div','chat-error');card.appendChild(el('p','',S.error));
+    const retry=el('button','chat-retry',S.retry);retry.type='button';
+    retry.addEventListener('click',()=>{row.remove();send(question);});
+    card.appendChild(retry);row.appendChild(card);messagesEl.appendChild(row);scrollDown();
   }
-
-  function addMessage(content, isUser = false) {
-    const messagesContainer = document.getElementById('chat-messages');
-    const messageDiv = document.createElement('div');
-    messageDiv.style.display = 'flex';
-    messageDiv.style.flexDirection = isUser ? 'row-reverse' : 'row';
-    messageDiv.style.alignItems = 'flex-start';
-    messageDiv.style.maxWidth = '80%';
-
-    const avatar = document.createElement('div');
-    avatar.style.width = '32px';
-    avatar.style.height = '32px';
-    avatar.style.borderRadius = '50%';
-    avatar.style.display = 'flex';
-    avatar.style.alignItems = 'center';
-    avatar.style.justifyContent = 'center';
-    avatar.style.fontSize = '0.875rem';
-    avatar.style.fontWeight = '600';
-    avatar.style.color = 'white';
-    avatar.style.margin = isUser ? '0 0 0 8px' : '0 8px 0 0';
-
-    if (isUser) {
-      avatar.style.backgroundColor = 'var(--md-primary-fg-color, #6366f1)';
-      avatar.textContent = 'U';
-      avatar.style.backgroundColor = '#6366f1';
-      avatar.style.color = 'white';
-      avatar.style.fontWeight = '700';
-      avatar.style.fontSize = '0.75rem';
-      avatar.style.display = 'flex';
-      avatar.style.alignItems = 'center';
-      avatar.style.justifyContent = 'center';
-      avatar.style.borderRadius = '50%';
-      messageDiv.style.marginLeft = 'auto';
-    } else {
-      avatar.style.backgroundColor = 'var(--md-default-fg-color--light, #f3f4f6)';
-      avatar.textContent = 'AIdo';
-      avatar.style.backgroundColor = '#6366f1';
-      avatar.style.color = 'white';
-      avatar.style.fontWeight = '700';
-      avatar.style.fontSize = '0.75rem';
-      avatar.style.display = 'flex';
-      avatar.style.alignItems = 'center';
-      avatar.style.justifyContent = 'center';
-      avatar.style.borderRadius = '50%';
-      messageDiv.style.marginRight = 'auto';
-    }
-
-    const messageContent = document.createElement('div');
-    messageContent.className = 'chat-bubble-content';
-    messageDiv.className = isUser ? 'chat-bubble user' : 'chat-bubble ai';
-    messageContent.style.padding = '12px 16px';
-    messageContent.style.borderRadius = isUser ? '16px 16px 4px 16px' : '16px 16px 16px 4px';
-    messageContent.style.backgroundColor = isUser ? 'var(--md-primary-fg-color, #6366f1)' : 'var(--md-default-fg-color--light, #f3f4f6)';
-    messageContent.style.color = isUser ? 'white' : 'var(--md-default-fg-color, #1f2937)';
-    messageContent.style.lineHeight = '1.5';
-    messageContent.style.fontSize = '0.8rem';
-    messageContent.style.wordWrap = 'break-word';
-    messageContent.style.maxWidth = '100%';
-
-    messageContent.textContent = content;
-
-    messageDiv.appendChild(isUser ? messageContent : avatar);
-    messageDiv.appendChild(!isUser ? messageContent : avatar);
-
-    messagesContainer.appendChild(messageDiv);
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    return messageDiv;
+  async function send(question){
+    const q=(question||'').trim();if(!q||busy)return;busy=true;lastQuestion=q;
+    addMessage(q,true);inputEl.value='';syncSend();
+    const typing=el('div','chat-row is-ai');typing.setAttribute('aria-label',S.typing);
+    const av=el('span','chat-avatar');av.innerHTML=ICON_SPARK;typing.appendChild(av);
+    const tb=el('div','chat-bubble chat-typing');tb.innerHTML='<span></span><span></span><span></span>';
+    typing.appendChild(tb);messagesEl.appendChild(typing);scrollDown();
+    const hint=setTimeout(()=>{tb.textContent=S.thinking;tb.classList.add('chat-thinking');},8000);
+    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),45000);
+    try{
+      const res=await fetch('https://rag.aldof.duckdns.org/search',{method:'POST',
+        headers:{'Content-Type':'application/json','X-API-Key':'{{RAG_API_KEY}}'},
+        body:JSON.stringify({question:q.slice(0,1000),k:3}),signal:ctrl.signal});
+      const data=await res.json().catch(()=>null);
+      typing.remove();
+      if(res.ok&&data&&data.answer){const m=addMessage(data.answer,false);addSources(m.wrap,data.sources);addCopy(m.wrap,data.answer);}
+      else showError(q);
+    }catch(e){typing.remove();showError(q);}
+    finally{clearTimeout(hint);clearTimeout(timer);busy=false;syncSend();inputEl.focus();}
   }
-
-  async function sendMessage() {
-    const input = document.getElementById('chat-input');
-    const message = input.value.trim();
-    if (!message) return;
-
-    addMessage(message, true);
-    input.value = '';
-
-    // Show typing indicator
-    const typingDiv = document.createElement('div');
-    typingDiv.id = 'typing-indicator';
-    typingDiv.style.display = 'flex';
-    typingDiv.style.alignItems = 'center';
-    typingDiv.style.maxWidth = '80%';
-    typingDiv.style.marginLeft = 'auto';
-
-    const typingAvatar = document.createElement('div');
-    typingAvatar.style.width = '32px';
-    typingAvatar.style.height = '32px';
-    typingAvatar.style.borderRadius = '50%';
-    typingAvatar.style.backgroundColor = 'var(--md-default-fg-color--light, #f3f4f6)';
-    typingAvatar.style.display = 'flex';
-    typingAvatar.style.alignItems = 'center';
-    typingAvatar.style.justifyContent = 'center';
-    typingAvatar.style.fontSize = '0.875rem';
-    typingAvatar.style.fontWeight = '600';
-    typingAvatar.style.color = 'var(--md-default-fg-color--medium, #6b7280)';
-    typingAvatar.textContent = 'AI';
-
-    const typingContent = document.createElement('div');
-    typingContent.style.padding = '12px 16px';
-    typingContent.style.borderRadius = '16px 16px 16px 4px';
-    typingContent.style.backgroundColor = 'var(--md-default-fg-color--light, #f3f4f6)';
-    typingContent.style.color = 'var(--md-default-fg-color, #1f2937)';
-    typingContent.style.lineHeight = '1.5';
-    typingContent.style.fontSize = '0.95rem';
-
-    const typingDots = document.createElement('span');
-    typingDots.id = 'typing-dots';
-    typingDots.style.display = 'inline-block';
-    typingDots.innerHTML = '<span>.</span><span>.</span><span>.</span>';
-    typingDots.style.animation = 'typing 1.5s infinite';
-
-    typingContent.appendChild(typingDots);
-
-    typingDiv.appendChild(typingAvatar);
-    typingDiv.appendChild(typingContent);
-
-    document.getElementById('chat-messages').appendChild(typingDiv);
-    document.getElementById('chat-messages').scrollTop = document.getElementById('chat-messages').scrollHeight;
-
-    try {
-      // Call RAG API — API key injected at build time from GitHub Secret
-      const response = await fetch('https://rag.aldof.duckdns.org/search', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-Key': '{{RAG_API_KEY}}',
-        },
-        body: JSON.stringify({
-          question: message,
-          k: 3
-        })
-      });
-
-      const data = await response.json();
-
-      // Remove typing indicator
-      if (typingDiv) {
-        typingDiv.remove();
-      }
-
-      if (data && data.answer) {
-        console.log('RAG response:', data);
-        const bubble = addMessage(data.answer, false);
-        // Show sources as inline citations below the assistant message (XSS-safe)
-        if (data.sources && Array.isArray(data.sources)) {
-          const sourcesDiv = document.createElement('div');
-          sourcesDiv.className = 'chat-sources';
-          sourcesDiv.style.cssText = 'font-size:0.75rem;color:var(--md-default-fg-color--medium);margin-top:4px;padding-left:12px;';
-          const escape = s => String(s)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-          sourcesDiv.innerHTML = '<strong>Sources:</strong> ' + data.sources.map(s => {
-            const url = (s.url || s.link || '#').trim();
-            const title = escape(s.title || s.source || 'Reference');
-            const safeUrl = url.startsWith('http') ? escape(url) : '#';
-            return '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">' + title + '</a>';
-          }).join(', ');
-          if (bubble) bubble.appendChild(sourcesDiv);
-        }
-      } else if (data && data.detail) {
-        // RAG returned an error (e.g. auth failure, upstream failure)
-        addMessage('RAG service error: ' + data.detail, false);
-      } else {
-        addMessage('Sorry, I encountered an error. Please try again.', false);
-      }
-    } catch (error) {
-      if (typingDiv) {
-        typingDiv.remove();
-      }
-      addMessage('Sorry, I encountered an error. Please check your connection and try again.', false);
-      console.error('Chat error:', error);
-    }
+  function syncSend(){sendBtn.disabled=busy||!inputEl.value.trim();inputEl.disabled=busy;}
+  function setOpen(open){
+    isOpen=open;panel.hidden=!open;panel.classList.toggle('is-open',open);
+    fab.setAttribute('aria-expanded',String(open));
+    fab.innerHTML=open?ICON_CLOSE:ICON_CHAT;
+    fab.setAttribute('aria-label',open?S.close:S.open);
+    if(open)inputEl.focus();else fab.focus();
   }
-
-  // RAG health check — verify the endpoint is reachable and returns a valid response
-  // before revealing the FAB. Invalid/missing API key or unreachable service → button stays hidden.
-  async function checkRagHealth() {
-    try {
-      const res = await fetch('https://rag.aldof.duckdns.org/health');
-      if (!res.ok) return false;
-      const json = await res.json();
-      // A valid response has at least an 'answer' string with content
-      return !!(json && json.status === 'ok');
-    } catch (_) {
-      return false;
-    }
+  function build(){
+    fab=el('button','chat-fab');fab.type='button';fab.id='chat-toggle-btn';
+    fab.innerHTML=ICON_CHAT;fab.setAttribute('aria-label',S.open);
+    fab.setAttribute('aria-expanded','false');fab.setAttribute('aria-controls','chat-widget');
+    fab.title=S.open;fab.addEventListener('click',()=>setOpen(!isOpen));
+    panel=el('section','chat-panel');panel.id='chat-widget';panel.hidden=true;
+    panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','false');
+    panel.setAttribute('aria-label',S.title);
+    const header=el('header','chat-header');
+    const av=el('span','chat-avatar chat-avatar-lg');av.innerHTML=ICON_SPARK;header.appendChild(av);
+    const titles=el('div','chat-titles');
+    titles.appendChild(el('strong','chat-title',S.title));
+    const sub=el('span','chat-subtitle');const dot=el('span','chat-status-dot');dot.setAttribute('aria-hidden','true');
+    sub.append(dot,document.createTextNode(S.subtitle));titles.appendChild(sub);header.appendChild(titles);
+    const close=el('button','chat-close');close.type='button';close.innerHTML=ICON_CLOSE;
+    close.setAttribute('aria-label',S.close);close.addEventListener('click',()=>setOpen(false));
+    header.appendChild(close);panel.appendChild(header);
+    messagesEl=el('div','chat-messages');messagesEl.id='chat-messages';
+    messagesEl.setAttribute('role','log');messagesEl.setAttribute('aria-live','polite');
+    panel.appendChild(messagesEl);
+    const empty=el('div','chat-empty');empty.appendChild(el('p','',S.intro));
+    const chips=el('div','chat-suggestions');
+    S.suggestions.forEach(q=>{const c=el('button','chat-suggestion',q);c.type='button';
+      c.addEventListener('click',()=>{empty.remove();send(q);});chips.appendChild(c);});
+    empty.appendChild(chips);messagesEl.appendChild(empty);
+    const form=el('form','chat-input-row');
+    const label=el('label','chat-sr-only',S.placeholder);label.htmlFor='chat-input';form.appendChild(label);
+    inputEl=el('textarea','chat-input');inputEl.id='chat-input';inputEl.rows=1;
+    inputEl.placeholder=S.placeholder;inputEl.maxLength=1000;
+    inputEl.addEventListener('input',()=>{inputEl.style.height='auto';
+      inputEl.style.height=Math.min(inputEl.scrollHeight,120)+'px';syncSend();});
+    inputEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(inputEl.value);}});
+    form.appendChild(inputEl);
+    sendBtn=el('button','chat-send');sendBtn.type='submit';sendBtn.innerHTML=ICON_SEND;
+    sendBtn.setAttribute('aria-label',S.send);sendBtn.disabled=true;form.appendChild(sendBtn);
+    form.addEventListener('submit',e=>{e.preventDefault();send(inputEl.value);});
+    panel.appendChild(form);
+    document.body.append(fab,panel);
+    requestAnimationFrame(()=>fab.classList.add('is-visible'));
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen)setOpen(false);});
+    document.addEventListener('site:modal-open',()=>{if(isOpen)setOpen(false);});
   }
-
-  // Initialize
-  async function init() {
-    const isHealthy = await checkRagHealth();
-    if (!isHealthy) {
-      console.log('RAG unavailable — chat button hidden');
-      return; // FAB + widget never created
-    }
-    createChatButton();
-    createChatWidget();
+  async function init(){
+    try{const res=await fetch('https://rag.aldof.duckdns.org/health');
+      const json=await res.json();if(!(res.ok&&json&&json.status==='ok'))return;}catch(e){return;}
+    build();
   }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    setTimeout(init, 0);
-  }
-})();"""
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+"""
 
-_CHAT_CSS = """\
-/* Chat widget — Material Design tokens from mkdocs-material */
-#chat-toggle-btn {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background-color: var(--md-primary-fg-color, #6366f1);
-  color: white;
-  border: none;
-  box-shadow: var(--md-shadow-z2, 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06));
-  cursor: pointer;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease;
-}
-
-#chat-toggle-btn:hover {
-  transform: scale(1.05);
-  background-color: var(--md-accent-fg-color, #4f46e5);
-}
-
-#chat-widget {
-  position: fixed;
-  bottom: 90px;
-  right: 24px;
-  width: 350px;
-  height: 500px;
-  background-color: var(--md-default-bg-color, #fff);
-  border-radius: 16px;
-  box-shadow: var(--md-shadow-z2, 0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1));
-  display: flex;
-  flex-direction: column;
-  z-index: 1000;
-  border: 1px solid var(--md-divider-color, #e5e7eb);
-  opacity: 0;
-  transform: translateY(20px);
-  pointer-events: none;
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.chat-header {
-  padding: 16px;
-  border-bottom: 1px solid var(--md-divider-color, #f3f4f6);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: var(--md-default-bg-color--container, #f8fafc);
-}
-
-.chat-header h3 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--md-default-fg-color, #1f2937);
-}
-
-.chat-header button {
-  background: none;
-  border: none;
-  color: var(--md-default-fg-color--medium, #6b7280);
-  font-size: 1.25rem;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.chat-header button:hover {
-  background-color: var(--md-default-bg-color--light, #f3f4f6);
-  color: var(--md-default-fg-color, #1f2937);
-}
-
-#chat-messages {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.chat-input-container {
-  padding: 16px;
-  border-top: 1px solid var(--md-divider-color, #f3f4f6);
-  display: flex;
-  gap: 12px;
-  background-color: var(--md-default-bg-color--container, #f8fafc);
-}
-
-#chat-input {
-  flex: 1;
-  padding: 12px 16px;
-  border: 1px solid var(--md-input-border-color, var(--md-default-fg-color--lightest, #e5e7eb));
-  border-radius: 12px;
-  font-size: 1rem;
-  outline: none;
-  transition: border-color 0.2s ease;
-  background-color: var(--md-default-bg-color, #fff);
-  color: var(--md-default-fg-color, #1f2937);
-}
-
-#chat-input:focus {
-  border-color: var(--md-primary-fg-color, #6366f1);
-}
-
-#chat-input::placeholder {
-  color: var(--md-default-fg-color--medium, #9ca3af);
-}
-
-.chat-bubble {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: flex-start;
-  max-width: 80%;
-}
-
-.chat-bubble.user {
-  margin-left: auto;
-}
-
-.chat-bubble.ai {
-  margin-right: auto;
-}
-
-.chat-bubble-content {
-  padding: 12px 16px;
-  border-radius: 16px 16px 4px 16px;
-  line-height: 1.5;
-  font-size: 0.95rem;
-  word-wrap: break-word;
-  max-width: 100%;
-}
-
-.chat-bubble.user .chat-bubble-content {
-  background-color: var(--md-primary-fg-color, #6366f1);
-  color: white;
-  border-radius: 16px 16px 4px 16px;
-}
-
-.chat-bubble.ai .chat-bubble-content {
-  background-color: var(--md-default-fg-color--light, #f3f4f6);
-  color: var(--md-default-fg-color, #1f2937);
-  border-radius: 16px 16px 16px 4px;
-}
-
-.chat-sources {
-  font-size: 0.75rem;
-  color: var(--md-default-fg-color--medium, #6b7280);
-  margin-top: 4px;
-  padding-left: 12px;
-}
-
-.chat-sources a {
-  color: var(--md-accent-fg-color, #526cfe);
-  text-decoration: none;
-}
-
-.chat-sources a:hover {
-  text-decoration: underline;
-}
-
-@keyframes typing {
-  0%, 80%, 100% { opacity: 0.3; }
-  40% { opacity: 1; }
-}
+_CHAT_CSS = """/* AIdo chat — site Material tokens. Z: FAB 900 < panel 910 < modal 1000. */
+.chat-fab{position:fixed;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:none;background:var(--md-primary-fg-color);color:var(--md-primary-bg-color,#fff);display:grid;place-items:center;cursor:pointer;z-index:900;box-shadow:0 6px 16px rgba(0,0,0,.28);opacity:0;transform:scale(.85);transition:opacity .16s,transform .16s,filter .16s}
+.chat-fab.is-visible{opacity:1;transform:none}
+.chat-fab:hover{filter:brightness(1.1)}
+.chat-fab:focus-visible,.chat-panel :focus-visible{outline:2px solid var(--md-accent-fg-color);outline-offset:2px}
+.chat-panel{position:fixed;right:max(24px,env(safe-area-inset-right));bottom:calc(max(24px,env(safe-area-inset-bottom)) + 68px);width:min(400px,calc(100vw - 32px));height:min(600px,calc(100dvh - 112px));display:flex;flex-direction:column;background:var(--md-default-bg-color);color:var(--md-default-fg-color);border:1px solid var(--md-default-fg-color--lightest);border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.3);z-index:910;overflow:hidden;transform-origin:bottom right;animation:chat-in .18s ease-out}
+.chat-panel[hidden]{display:none}
+@keyframes chat-in{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.chat-header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--md-default-fg-color--lightest);background:color-mix(in srgb,var(--md-primary-fg-color) 8%,var(--md-default-bg-color))}
+.chat-avatar{flex-shrink:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--md-primary-fg-color) 16%,var(--md-default-bg-color));color:var(--md-primary-fg-color)}
+.chat-avatar-lg{width:36px;height:36px}
+.chat-titles{display:flex;flex-direction:column;min-width:0}
+.chat-title{font-size:1rem;line-height:1.25}
+.chat-subtitle{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--md-default-fg-color--light)}
+.chat-status-dot{width:8px;height:8px;border-radius:50%;background:#43a047;flex-shrink:0}
+.chat-close{margin-left:auto;width:36px;height:36px;display:grid;place-items:center;background:none;border:none;border-radius:8px;color:inherit;cursor:pointer}
+.chat-close:hover{background:color-mix(in srgb,var(--md-primary-fg-color) 12%,transparent)}
+.chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.chat-empty p{margin:0 0 12px;color:var(--md-default-fg-color--light);font-size:.9rem}
+.chat-suggestions{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.chat-suggestion{border:1px solid var(--md-default-fg-color--lightest);background:color-mix(in srgb,var(--md-primary-fg-color) 8%,var(--md-default-bg-color));color:var(--md-primary-fg-color);border-radius:999px;padding:7px 14px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;text-align:left}
+.chat-suggestion:hover{background:color-mix(in srgb,var(--md-primary-fg-color) 16%,var(--md-default-bg-color))}
+.chat-row{display:flex;gap:8px;align-items:flex-start;max-width:92%}
+.chat-row.is-user{align-self:flex-end;flex-direction:row-reverse}
+.chat-row.is-ai{align-self:flex-start}
+.chat-bubble-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.chat-bubble{padding:10px 14px;font-size:.875rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:12px}
+.is-ai .chat-bubble{background:color-mix(in srgb,var(--md-primary-fg-color) 8%,var(--md-default-bg-color));border-bottom-left-radius:4px}
+.is-user .chat-bubble{background:var(--md-primary-fg-color);color:var(--md-primary-bg-color,#fff);border-bottom-right-radius:4px}
+.chat-sources{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chat-sources-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--md-default-fg-color--light)}
+.chat-source-chip{font-size:.78rem;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--md-primary-fg-color) 10%,var(--md-default-bg-color));color:var(--md-primary-fg-color);text-decoration:none;font-weight:600}
+.chat-source-chip:hover{text-decoration:underline}
+.chat-copy{align-self:flex-start;background:none;border:none;padding:2px 4px;font:inherit;font-size:.75rem;color:var(--md-default-fg-color--light);cursor:pointer}
+.chat-copy:hover{color:var(--md-primary-fg-color)}
+.chat-error{border:1px solid color-mix(in srgb,#c62828 45%,transparent);border-radius:12px;padding:12px 14px;font-size:.875rem}
+.chat-error p{margin:0 0 8px}
+.chat-retry{border:1px solid var(--md-primary-fg-color);background:transparent;color:var(--md-primary-fg-color);border-radius:8px;padding:6px 14px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+.chat-typing{display:flex;gap:5px;align-items:center;min-height:42px}
+.chat-typing span{width:7px;height:7px;border-radius:50%;background:var(--md-default-fg-color--light);animation:chat-dot 1.2s infinite}
+.chat-typing span:nth-child(2){animation-delay:.15s}.chat-typing span:nth-child(3){animation-delay:.3s}
+.chat-thinking{font-size:.85rem;color:var(--md-default-fg-color--light)}
+@keyframes chat-dot{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.chat-input-row{display:flex;gap:10px;align-items:flex-end;padding:12px 14px;border-top:1px solid var(--md-default-fg-color--lightest);padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.chat-input{flex:1;min-height:40px;max-height:120px;resize:none;padding:10px 12px;border:1px solid var(--md-default-fg-color--lightest);border-radius:8px;background:var(--md-default-bg-color);color:var(--md-default-fg-color);font:inherit;font-size:.9375rem}
+.chat-input:focus{outline:none;border-color:var(--md-primary-fg-color);box-shadow:0 0 0 3px color-mix(in srgb,var(--md-primary-fg-color) 22%,transparent)}
+.chat-send{flex-shrink:0;width:40px;height:40px;border-radius:50%;border:none;background:var(--md-primary-fg-color);color:var(--md-primary-bg-color,#fff);display:grid;place-items:center;cursor:pointer}
+.chat-send:disabled{opacity:.4;cursor:not-allowed}
+.chat-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:640px){.chat-panel{inset:auto 0 0 0;width:100%;height:92dvh;border-radius:16px 16px 0 0}.chat-fab{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.chat-fab,.chat-panel{transition:none;animation:none}.chat-typing span{animation:none}}
 """
 
 
-def _inject_key(js_template: str, api_key: str | None) -> str:
-    """Replace the API key placeholder with the real key."""
-    if not api_key:
-        print(
-            "chat: WARNING — RAG_API_KEY not set, chat will fail at runtime",
-            file=sys.stderr,
-        )
-    return js_template.replace("{{RAG_API_KEY}}", api_key or "")
-
-
 def _load_api_key() -> str | None:
-    """Load RAG_API_KEY: env first (CI secret), then .env file (local)."""
     env_key = os.environ.get("RAG_API_KEY", "")
     if env_key and not env_key.startswith("***"):
         return env_key
@@ -627,7 +213,7 @@ def _load_api_key() -> str | None:
     if okf_env_path.exists():
         for line in okf_env_path.read_text().splitlines():
             if line.startswith("RAG_API_KEY="):
-                val = line.split("=", 1)[1]
+                val = line.split("=", 1)[1].strip().strip("\"'")
                 if val and not val.startswith("***"):
                     return val
     print("chat: WARNING — RAG_API_KEY not set (env or .env)", file=sys.stderr)
@@ -635,50 +221,20 @@ def _load_api_key() -> str | None:
 
 
 def on_config(config, **kwargs):
-    """Register chat assets in extra_javascript/extra_css so they ship with the build.
-
-    This hook registers the chat.js and chat.css scripts that power the RAG FAB.
-    The files are emitted by on_post_build after reading the API key from the .env file.
-    """
-    # Get the real API key from the OKF RAG .env file
-    okf_env_path = Path("/home/aldo/dev/02-ai-okf-home-lab/.env")
-    rag_api_key = None
-    if okf_env_path.exists():
-        for line in okf_env_path.read_text().splitlines():
-            if line.startswith("RAG_API_KEY="):
-                rag_api_key = line.split("=", 1)[1]
-                break
-
-    # If the key is missing, use placeholder so the widget will be hidden at runtime
-    if not rag_api_key:
-        rag_api_key = "[MISSING_RAG_API_KEY]"
-
-    # Update chat.js with the real key
-    js_content = _CHAT_JS_TEMPLATE.replace("{{RAG_API_KEY}}", rag_api_key)
-    config.extra_javascript.append(JS_NAME)
-    config.extra_css.append(CSS_NAME)
-
-    # Write the JavaScript and CSS files to the workspace
-    (Path(JS_NAME)).parent.mkdir(parents=True, exist_ok=True)
-    (Path(JS_NAME)).write_text(js_content)
-
-    (Path(CSS_NAME)).parent.mkdir(parents=True, exist_ok=True)
-    (Path(CSS_NAME)).write_text(_CHAT_CSS)
-
+    """Register chat assets; files are emitted in on_post_build."""
+    if CSS_NAME not in config.extra_css:
+        config.extra_css.append(CSS_NAME)
+    if JS_NAME not in config.extra_javascript:
+        config.extra_javascript.append(JS_NAME)
     return config
 
 
 def on_post_build(*, config, **kwargs):
-    """Emit chat widget files to site directory, injecting RAG_API_KEY at build time."""
     api_key = _load_api_key()
-    js_content = _inject_key(_CHAT_JS_TEMPLATE, api_key)
-    css_content = _CHAT_CSS
-
-    site_dir = Path(config.get("site_dir", "site"))
-    js_out = site_dir / JS_NAME
-    css_out = site_dir / CSS_NAME
-    js_out.parent.mkdir(parents=True, exist_ok=True)
-    css_out.parent.mkdir(parents=True, exist_ok=True)
-    js_out.write_text(js_content)
-    css_out.write_text(css_content)
-    print(f"chat: emitted {js_out} and {css_out}")
+    js_content = _CHAT_JS_TEMPLATE.replace("{{RAG_API_KEY}}", api_key or "")
+    site_dir = Path(config.site_dir)
+    for name, content in ((JS_NAME, js_content), (CSS_NAME, _CHAT_CSS)):
+        out = site_dir / name
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(content, encoding="utf-8")
+    print("chat: emitted chat.js and chat.css")
