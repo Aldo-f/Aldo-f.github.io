@@ -4,8 +4,10 @@
 # All rendering logic is generic; no if/elif per repo.
 
 from __future__ import annotations
+
 import sys
 from pathlib import Path
+
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent

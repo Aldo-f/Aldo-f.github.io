@@ -104,7 +104,6 @@ def on_page_markdown(markdown: str, page, config, files, **kwargs):
         return markdown
 
     # Read nav_repos from config file
-    import yaml
 
     nav_repos = []
     config_file = Path(config.config_file_path)

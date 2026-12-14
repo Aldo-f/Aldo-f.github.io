@@ -3,25 +3,23 @@
 Minimal RAG pipeline for querying the OKF Home-Lab Infrastructure bundle
 """
 
-import os
 import re
-import json
+
 import yaml
-import numpy as np
 from sentence_transformers import SentenceTransformer
 
 # Attempt to import FAISS; if unavailable, fallback to numpy similarity
 try:
     import faiss
-except Exception:
+except (ImportError, OSError):
     faiss = None
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+
 from memory_helper import get_memory_provider
-from typing import List, Dict, Tuple, Optional
 
 
 class OKFRAGPipeline:
@@ -39,14 +37,13 @@ class OKFRAGPipeline:
         self._load_documents()
         self._build_index()
 
-    def _extract_frontmatter(self, content: str) -> Tuple[Dict, str]:
+    def _extract_frontmatter(self, content: str) -> tuple[dict, str]:
         """
         Extract YAML frontmatter from markdown content
 
         Returns:
             Tuple of (frontmatter_dict, body_content)
         """
-        import yaml  # local import: module-level yaml may not exist yet
 
         frontmatter = {}
         body = content
@@ -58,14 +55,13 @@ class OKFRAGPipeline:
                 try:
                     frontmatter = yaml.safe_load(parts[1]) or {}
                     body = parts[2]
-                except Exception:
-                    pass  # If parsing fails, treat as no frontmatter
+                except yaml.YAMLError as e:
+                    print(f"Warning: frontmatter parse failed: {e}")
 
         return frontmatter, body
 
     def _load_documents(self):
         """Load all markdown documents from the bundle"""
-        import yaml  # Import here to avoid issues if not installed
 
         # Find all .md files, but only in OKF concept folders. The bundle
         # root also holds a mirrored site tree (docs/, specs/, ...) synced
@@ -101,7 +97,7 @@ class OKFRAGPipeline:
 
                     self.documents.append((body, metadata))
 
-            except Exception as e:
+            except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
                 print(f"Warning: Could not process {md_file}: {e}")
 
     def _build_index(self):
@@ -159,7 +155,7 @@ class OKFRAGPipeline:
     def _uses_mem0(self) -> bool:
         return getattr(self, "vector_store", None) is not None
 
-    def query(self, question: str, k: int = 3) -> List[Dict]:
+    def query(self, question: str, k: int = 3) -> list[dict]:
         """
         Query the knowledge base
 
@@ -234,7 +230,7 @@ class OKFRAGPipeline:
 
         return results
 
-    def query_with_answer(self, question: str, k: int = 3) -> Dict:
+    def query_with_answer(self, question: str, k: int = 3) -> dict:
         """
         Query and generate a grounded answer (simplified version)
 
@@ -269,8 +265,6 @@ class OKFRAGPipeline:
                     "relevance": result["relevance_score"],
                 }
             )
-
-        context = "\n\n---\n\n".join(context_parts)
 
         # Simple answer generation (no LLM): pick the best window around the
         # query terms in the top-ranked document so key lines (e.g. commands)
@@ -332,7 +326,7 @@ def main():
 
     print(f"Answer:\n{result['answer']}")
     print(f"\nConfidence: {result['confidence']:.2f}")
-    print(f"\nSources:")
+    print("\nSources:")
     for i, source in enumerate(result["sources"], 1):
         print(f"  {i}. {source['title']} ({source['type']})")
         print(f"     Path: {source['path']}")

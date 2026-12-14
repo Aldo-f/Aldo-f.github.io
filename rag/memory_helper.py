@@ -14,5 +14,5 @@ def get_memory_provider() -> str:
             timeout=10,
         )
         return result.stdout.strip()
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         return "faiss"

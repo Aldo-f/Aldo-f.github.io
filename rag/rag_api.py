@@ -5,13 +5,13 @@ POST /search with {"question": "...", "k": 3} returns {answer, sources, confiden
 Run: uvicorn rag_api:app --host 0.0.0.0 --port 8000
 (or ./scripts/run_rag_api.sh from the bundle root)
 """
-import sys
 import os
+import sys
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Security
-from fastapi.security.api_key import APIKeyHeader
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security.api_key import APIKeyHeader
 from pydantic import BaseModel
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "rag"))
@@ -61,7 +61,7 @@ class QueryPayload(BaseModel):
 async def search(payload: QueryPayload, api_key: str = Security(get_api_key)):
     try:
         return pipeline.query_with_answer(payload.question, k=payload.k)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - API boundary: convert to HTTP 500
         raise HTTPException(status_code=500, detail=str(e))
 
 

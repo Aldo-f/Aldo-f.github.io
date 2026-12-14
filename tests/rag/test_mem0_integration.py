@@ -27,8 +27,8 @@ def test_helper_falls_back_on_failure(monkeypatch):
     get_memory_provider() != "mem0", reason="memory.provider is not mem0"
 )
 def test_mem0_used():
-    from rag_query import OKFRAGPipeline
     from mem0_store import Mem0VectorStore
+    from rag_query import OKFRAGPipeline
 
     pipeline = OKFRAGPipeline(bundle_path=str(Path(__file__).resolve().parents[2]))
     assert isinstance(pipeline.vector_store, Mem0VectorStore)

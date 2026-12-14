@@ -6,10 +6,10 @@ and injects a styled HTML block into project pages at build time.
 
 from __future__ import annotations
 
-import sys
 import re
-from pathlib import Path
+import sys
 from collections import defaultdict
+from pathlib import Path
 
 
 def _parse_frontmatter(content: str) -> tuple[dict, str]:
@@ -86,10 +86,10 @@ def _get_blog_links(
         if part in project_index and i > 0:
             project_slug = part
             break
-    
+
     if not project_slug:
         return []
-    
+
     results = []
     for post_path, fm in project_index.get(project_slug, []):
         if post_path.resolve() == current_path.resolve():
@@ -111,16 +111,20 @@ def _get_blog_links(
                 rel_url = f"/{lang}/blog/{year}/{int(month):02d}/{int(day):02d}/{slug}/"
             else:
                 try:
-                    rel_url = "/" + post_path.relative_to(blog_base.parent.parent).as_posix()
+                    rel_url = (
+                        "/" + post_path.relative_to(blog_base.parent.parent).as_posix()
+                    )
                 except ValueError:
                     rel_url = "/" + post_path.name
         else:
             try:
-                rel_url = "/" + post_path.relative_to(blog_base.parent.parent).as_posix()
+                rel_url = (
+                    "/" + post_path.relative_to(blog_base.parent.parent).as_posix()
+                )
             except ValueError:
                 rel_url = "/" + post_path.name
         results.append((title, rel_url))
-    
+
     return results[:5]  # Max 5 related posts
 
 
@@ -131,7 +135,10 @@ def on_config(config, **kwargs):
     if blog_posts:
         project_index = _build_project_index(blog_posts)
         config._project_blog_index = project_index
-        print(f"[PROJECT-BLOG] Found {len(blog_posts)} blog posts, indexed {len(project_index)} projects", file=sys.stderr)
+        print(
+            f"[PROJECT-BLOG] Found {len(blog_posts)} blog posts, indexed {len(project_index)} projects",
+            file=sys.stderr,
+        )
     return config
 
 
@@ -143,36 +150,38 @@ def on_page_markdown(markdown: str, page, config, **kwargs):
     # Only process project pages (projects.md or imported project docs)
     if not src_path or not abs_src_path:
         return markdown
-    
+
     # Check if this is a project page
-    is_project_page = (
-        src_path == "projects.md" or 
-        any(part in src_path for part in ["nocturna/docs/", "thuis/docs/", "clock/docs/", "blanky/docs/"])
+    is_project_page = src_path == "projects.md" or any(
+        part in src_path
+        for part in ["nocturna/docs/", "thuis/docs/", "clock/docs/", "blanky/docs/"]
     )
-    
+
     if not is_project_page:
         return markdown
-    
+
     project_index = getattr(config, "_project_blog_index", {})
     if not project_index:
         return markdown
-    
+
     current_path = Path(abs_src_path).resolve()
     blog_base = Path(config.docs_dir) / "blog" / "posts"
-    
+
     related = _get_blog_links(current_path, project_index, blog_base)
-    
+
     if not related:
         return markdown
-    
+
     # Determine language for label
     docs_dir_str = str(config.docs_dir).lower()
-    section_label = "Related blog posts" if "/en/" in docs_dir_str else "Gerelateerde blogberichten"
-    
+    section_label = (
+        "Related blog posts" if "/en/" in docs_dir_str else "Gerelateerde blogberichten"
+    )
+
     sections = []
     for title, url in related:
         sections.append(f'<a href="{url}">{title}</a>')
-    
+
     related_html = f"""
 <div class="project-blog-sidebar md-typeset">
 <h2 id="related-blog-posts">{section_label}</h2>
@@ -181,13 +190,13 @@ def on_page_markdown(markdown: str, page, config, **kwargs):
 </ul>
 </div>
 """
-    
+
     # Insert after first H2 or at beginning
     if "<h1" in markdown:
         markdown = markdown.replace("<h1", related_html + "\n<h1", 1)
     else:
         markdown = related_html + "\n" + markdown
-    
+
     print(
         f"[PROJECT-BLOG] Injected {len(related)} related blog posts into {src_path}",
         file=sys.stderr,
@@ -200,15 +209,15 @@ def on_post_page(output: str, page, config, **kwargs):
     src_path = getattr(getattr(page, "file", None), "src_path", None)
     if not src_path:
         return output
-    
-    is_project_page = (
-        src_path == "projects.md" or
-        any(part in src_path for part in ["nocturna/docs/", "thuis/docs/", "clock/docs/", "blanky/docs/"])
+
+    is_project_page = src_path == "projects.md" or any(
+        part in src_path
+        for part in ["nocturna/docs/", "thuis/docs/", "clock/docs/", "blanky/docs/"]
     )
-    
+
     if not is_project_page:
         return output
-    
+
     css = """
 <style>
 .project-blog-sidebar {

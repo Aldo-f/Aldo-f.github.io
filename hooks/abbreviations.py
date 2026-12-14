@@ -33,7 +33,7 @@ def _parse_abbreviation(path: Path) -> dict[str, Any] | None:
 
     front_matter, body = match.groups()
     abbreviation_match = re.search(
-        r"^abbreviation:\s*(\S+)\s*$", front_matter, re.MULTILINE | re.I
+        r"^abbreviation:\s*(\S+)\s*$", front_matter, re.MULTILINE | re.IGNORECASE
     )
     if not abbreviation_match:
         print(f"⚠️  {path.name}: Missing 'abbreviation:' in front-matter")
@@ -54,12 +54,12 @@ def _parse_abbreviation(path: Path) -> dict[str, Any] | None:
         category_match = re.search(
             r"\*\*Category:\*\*\s*(.+?)(?:\r?\n|$)",
             section,
-            re.I | re.DOTALL,
+            re.IGNORECASE | re.DOTALL,
         )
         definition_match = re.search(
             r"\*\*Definition:\*\*\s*(.+?)(?:\r?\n\r?\n|\Z)",
             section,
-            re.I | re.DOTALL,
+            re.IGNORECASE | re.DOTALL,
         )
         if not title:
             print(f"⚠️  {path.name}: Section missing title")

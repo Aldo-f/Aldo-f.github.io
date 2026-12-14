@@ -12,7 +12,6 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
-from typing import Optional
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 JS_NAME = "assets/javascripts/chat.js"
@@ -616,7 +615,7 @@ _CHAT_CSS = """\
 """
 
 
-def _inject_key(js_template: str, api_key: Optional[str]) -> str:
+def _inject_key(js_template: str, api_key: str | None) -> str:
     """Replace the API key placeholder with the real key."""
     if not api_key:
         print(
@@ -626,7 +625,7 @@ def _inject_key(js_template: str, api_key: Optional[str]) -> str:
     return js_template.replace("{{RAG_API_KEY}}", api_key or "")
 
 
-def _load_api_key() -> Optional[str]:
+def _load_api_key() -> str | None:
     """Load RAG_API_KEY: env first (CI secret), then .env file (local)."""
     env_key = os.environ.get("RAG_API_KEY", "")
     if env_key and not env_key.startswith("***"):

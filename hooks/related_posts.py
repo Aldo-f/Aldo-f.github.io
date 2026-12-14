@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import re
 import sys
-from pathlib import Path
 from collections import defaultdict
+from pathlib import Path
 
 
 def _parse_frontmatter(content: str) -> tuple[dict, str]:
@@ -182,7 +182,7 @@ def on_page_markdown(markdown: str, page, config, **kwargs):
         return markdown
 
     # Skip if this is an index page (e.g., blog/index.md, category/index.md)
-    if src_path.endswith("/index.md") or src_path.endswith("\\index.md"):
+    if src_path.endswith(("/index.md", "\\index.md")):
         return markdown
 
     blog_posts = getattr(config, "_blog_posts", None)

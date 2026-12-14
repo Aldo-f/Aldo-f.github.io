@@ -85,6 +85,7 @@ def run_build(workdir: Path, config: str, site_dir: str) -> tuple[int, str]:
         text=True,
         env=env,
         timeout=900,
+        check=False,
     )
     return proc.returncode, proc.stdout + proc.stderr
 
@@ -162,7 +163,7 @@ def serve_site(site_dir: Path):
             path = path.split("?", 1)[0].split("#", 1)[0]
             return str(site_dir / path.lstrip("/"))
 
-        def log_message(self, format, *args):  # noqa: A002 - stdlib signature
+        def log_message(self, format, *args):
             pass
 
     httpd = Server(("127.0.0.1", 0), Handler)
@@ -442,7 +443,7 @@ def main() -> int:
                     "slugmap.json" in js and "hreflang" in js
                 ), "interceptor logic missing"
                 # referenced from a served page
-                _, page = fetch(base + "/nl/blog/")
+                _, _page = fetch(base + "/nl/blog/")
                 return "JS emitted + wired"
 
             check("slug-switch.js served + referenced (004)", switch_js)
@@ -513,6 +514,7 @@ def main() -> int:
                     capture_output=True,
                     text=True,
                     timeout=60,
+                    check=False,
                 )
                 assert proc.returncode == 0, "generator failed:\n" + proc.stderr[-500:]
                 return proc.stdout.strip().replace("\n", " | ")
@@ -528,6 +530,7 @@ def main() -> int:
                         ["git", "-C", str(REPO), "show", f"HEAD:{p.relative_to(REPO)}"],
                         capture_output=True,
                         text=True,
+                        check=False,
                     )
                     if head.returncode == 0 and head.stdout != cur:
                         stale.append(lang)

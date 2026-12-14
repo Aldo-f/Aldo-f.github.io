@@ -29,7 +29,7 @@ def _server_running() -> bool:
 
         urllib.request.urlopen("http://127.0.0.1:8000/openapi.json", timeout=2)
         return True
-    except Exception:
+    except OSError:
         return False
 
 

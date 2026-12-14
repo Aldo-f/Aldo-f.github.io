@@ -6,7 +6,12 @@ Test suite that runs the four verification steps you requested:
 3. Jellyfin health‑check script + attester.
 4. RAG query returns expected command with citation.
 """
-import subprocess, sys, json, pathlib, yaml, os
+import json
+import pathlib
+import subprocess
+import sys
+
+import yaml
 
 BUNDLE_ROOT = pathlib.Path("/home/aldo/dev/okf-home-lab")
 SITE_URL = "https://aldo-f.github.io/home-lab-docs/"
@@ -60,7 +65,7 @@ for md in BUNDLE_ROOT.rglob("*.md"):
         missing = required - data.keys()
         if missing:
             err(f"Missing keys {missing} in {md}")
-    except Exception as e:
+    except (OSError, AttributeError, TypeError, yaml.YAMLError) as e:
         err(f"YAML error in {md}: {e}")
 ok("All markdown files have required front‑matter")
 
@@ -70,6 +75,7 @@ rc = subprocess.run(
     ["curl", "-fsS", "-o", "/dev/null", "-w", "%{http_code}", SITE_URL],
     capture_output=True,
     text=True,
+    check=False,
 ).stdout.strip()
 if rc != "200":
     err(f"Site returned HTTP {rc}")
@@ -79,7 +85,10 @@ ok("Live site returned 200")
 print("Running Jellyfin health‑check script...")
 script = BUNDLE_ROOT / "05-media-jellyfin/references/skills/run-jellyfin-check.sh"
 res = subprocess.run(
-    [str(script), "http://127.0.0.1:8096/health"], capture_output=True, text=True
+    [str(script), "http://127.0.0.1:8096/health"],
+    capture_output=True,
+    text=True,
+    check=False,
 )
 if res.returncode != 0 or "Healthy" not in res.stdout:
     err("Jellyfin health‑check failed")
@@ -88,7 +97,9 @@ ok("Jellyfin health‑check script returned Healthy")
 # Attester
 print("Running Jellyfin attester...")
 attester = BUNDLE_ROOT / "05-media-jellyfin/references/attesters/check-http.py"
-res = subprocess.run(["python3", str(attester)], capture_output=True, text=True)
+res = subprocess.run(
+    ["python3", str(attester)], capture_output=True, text=True, check=False
+)
 if res.returncode != 0 or "OK" not in res.stdout:
     err("Jellyfin attester failed")
 ok("Jellyfin attester returned OK")
@@ -99,7 +110,11 @@ print("Testing RAG query via Hermes skill...")
 wrapper = BUNDLE_ROOT / "rag/okf_rag_serve.py"
 payload = json.dumps({"question": "What is the Jellyfin health-check command?", "k": 1})
 res = subprocess.run(
-    ["python3", str(wrapper)], input=payload, capture_output=True, text=True
+    ["python3", str(wrapper)],
+    input=payload,
+    capture_output=True,
+    text=True,
+    check=False,
 )
 if res.returncode != 0:
     err("RAG wrapper crashed")

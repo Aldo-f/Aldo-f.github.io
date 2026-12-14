@@ -12,12 +12,11 @@ import os
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Dict, List, Optional
 
 API_BASE = "https://api.mem0.ai"
 
 
-def _load_api_key() -> Optional[str]:
+def _load_api_key() -> str | None:
     key = os.environ.get("MEM0_API_KEY")
     if key:
         return key.strip()
@@ -33,7 +32,7 @@ def _load_api_key() -> Optional[str]:
 class Mem0VectorStore:
     """Minimal Mem0 Platform client with FAISS-like search semantics."""
 
-    def __init__(self, collection: str = "okf_rag", api_key: Optional[str] = None):
+    def __init__(self, collection: str = "okf_rag", api_key: str | None = None):
         self.collection = collection
         # Mem0 Platform scopes by user_id; use the collection name as the scope.
         self.user_id = collection
@@ -62,7 +61,7 @@ class Mem0VectorStore:
         except urllib.error.HTTPError as e:
             raise RuntimeError(f"Mem0 API error {e.code}: {e.read().decode()}") from e
 
-    def add(self, texts: List[str], metadatas: Optional[List[Dict]] = None):
+    def add(self, texts: list[str], metadatas: list[dict] | None = None):
         """Index documents. Returns list of per-item results."""
         metadatas = metadatas or [{} for _ in texts]
         results = []
@@ -76,7 +75,7 @@ class Mem0VectorStore:
             results.append(self._post("/v1/memories/", payload))
         return results
 
-    def search(self, query: str, limit: int = 3) -> List[Dict]:
+    def search(self, query: str, limit: int = 3) -> list[dict]:
         """Semantic search; returns hits with memory/score/metadata fields."""
         payload = {
             "query": query,

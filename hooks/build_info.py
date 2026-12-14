@@ -11,7 +11,6 @@ Wired via `hooks:` in mkdocs.base.yml; runs on both EN and NL builds.
 from __future__ import annotations
 
 import datetime
-import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent

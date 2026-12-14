@@ -5,8 +5,8 @@ Fetches and displays star/fork counts from GitHub/GitLab API.
 
 from __future__ import annotations
 
-import sys
 import json
+import sys
 from pathlib import Path
 
 # Map path prefixes to their source repositories

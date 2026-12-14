@@ -1,8 +1,8 @@
 """MkDocs hook: add share buttons to blog posts."""
 
-from textwrap import dedent
-import urllib.parse
 import re
+import urllib.parse
+from textwrap import dedent
 
 x_intent = "https://x.com/intent/tweet"
 linkedin_sharer = "https://www.linkedin.com/sharing/share-offsite/"

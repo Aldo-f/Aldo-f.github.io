@@ -4,14 +4,13 @@ Documentation Update Watcher for aldo-f.github.io
 Automatically detects and integrates documentation changes from source repositories
 """
 
-import os
+import hashlib
 import json
 import subprocess
 import time
+from datetime import UTC, datetime
 from pathlib import Path
-from datetime import datetime
-import hashlib
-import yaml
+from typing import ClassVar
 
 # Configuration
 REPO_ROOT = Path("/home/aldo/dev")
@@ -97,7 +96,7 @@ class DocWatcher:
             try:
                 with open(STATE_FILE, "r") as f:
                     return json.load(f)
-            except Exception as e:
+            except (OSError, json.JSONDecodeError) as e:
                 print(f"Error loading state: {e}")
                 return {}
         return {}
@@ -107,7 +106,7 @@ class DocWatcher:
         try:
             with open(STATE_FILE, "w") as f:
                 json.dump(self.state, f, indent=2, default=str)
-        except Exception as e:
+        except OSError as e:
             print(f"Error saving state: {e}")
 
     def ensure_directories(self):
@@ -171,7 +170,7 @@ class DocWatcher:
         try:
             with open(file_path, "rb") as f:
                 return hashlib.md5(f.read()).hexdigest()
-        except Exception:
+        except OSError:
             return None
 
     def scan_repository(self, repo_path):
@@ -216,7 +215,7 @@ class DocWatcher:
                         "full_path": str(md_file),
                         "old_hash": last_hash,
                         "new_hash": file_hash,
-                        "timestamp": datetime.now().isoformat(),
+                        "timestamp": datetime.now(UTC).isoformat(),
                     }
                 )
                 print(f"  Change detected: {rel_path}")
@@ -226,7 +225,10 @@ class DocWatcher:
     # Repos never scanned: the docs hub itself (scanning its docs/ tree
     # re-imports the synced mirrors into themselves -> infinite nesting)
     # and the Nextcloud runtime stack (host state, not project code).
-    SCAN_EXCLUDED = {"06-apps-aldo-f-github-io", "06-apps-nextcloud"}
+    SCAN_EXCLUDED: ClassVar[set[str]] = {
+        "06-apps-aldo-f-github-io",
+        "06-apps-nextcloud",
+    }
 
     def scan_all_repositories(self):
         """Scan all application repositories for documentation changes"""
@@ -279,14 +281,14 @@ class DocWatcher:
                 try:
                     shutil.copy2(src_path, dest_path)
                     print(f"  Integrated: {repo_name}/{rel_file} -> {dest_base}")
-                except Exception as e:
+                except (OSError, shutil.Error) as e:
                     print(f"  Error integrating {repo_name}/{rel_file}: {e}")
 
             # Update state once per file (after all destinations succeeded)
             file_id = f"{repo_name}:{rel_file}"
             self.state[file_id] = {
                 "hash": change["new_hash"],
-                "integrated_at": datetime.now().isoformat(),
+                "integrated_at": datetime.now(UTC).isoformat(),
                 "size": src_path.stat().st_size,
             }
             integrated = True
@@ -299,7 +301,7 @@ class DocWatcher:
 
     def run_once(self):
         """Run one scan and integration cycle"""
-        print(f"Starting documentation scan at {datetime.now()}")
+        print(f"Starting documentation scan at {datetime.now(UTC)}")
         changes = self.scan_all_repositories()
         if changes:
             integrated = self.integrate_changes(changes)
@@ -312,14 +314,16 @@ class DocWatcher:
                 )
                 if post_sync.exists():
                     try:
-                        subprocess.run(["bash", str(post_sync)], timeout=900)
-                    except Exception as e:
+                        subprocess.run(
+                            ["bash", str(post_sync)], timeout=900, check=False
+                        )
+                    except (OSError, subprocess.SubprocessError) as e:
                         print(f"post_sync failed: {e}")
                 else:
                     print("post_sync.sh missing - skipping publish chain")
         else:
             print("No changes detected")
-        print(f"Scan completed at {datetime.now()}")
+        print(f"Scan completed at {datetime.now(UTC)}")
 
     def run_daemon(self):
         """Run as a daemon, scanning periodically"""
@@ -333,7 +337,7 @@ class DocWatcher:
                 time.sleep(CHECK_INTERVAL)
         except KeyboardInterrupt:
             print("\nStopping documentation watcher")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - daemon top level: report and exit
             print(f"Watcher error: {e}")
 
 

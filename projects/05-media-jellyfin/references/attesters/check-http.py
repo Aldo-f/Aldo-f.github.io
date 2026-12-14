@@ -4,9 +4,9 @@ Jellyfin Health Check Attester
 Validates that the Jellyfin health check was executed correctly
 """
 
+import os
 import subprocess
 import sys
-import os
 
 
 def test_jellyfin_healthcheck():
@@ -24,6 +24,7 @@ def test_jellyfin_healthcheck():
             capture_output=True,
             text=True,
             timeout=10,
+            check=False,
         )
 
         # Check if the command executed successfully
@@ -39,7 +40,7 @@ def test_jellyfin_healthcheck():
     except subprocess.TimeoutExpired:
         print("ERROR: Health check timed out")
         return False
-    except Exception as e:
+    except OSError as e:
         print(f"ERROR: Failed to run health check: {e}")
         return False
 

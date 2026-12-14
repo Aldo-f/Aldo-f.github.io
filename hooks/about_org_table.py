@@ -125,7 +125,6 @@ def _inject_into_about(content: str, table: str) -> str:
 
 def on_config(config, **kwargs):
     """Pre-load nav_repos from config for use in on_page_markdown."""
-    import sys
     from pathlib import Path
 
     # Read nav_repos directly from the YAML config file
@@ -172,7 +171,6 @@ def on_page_markdown(markdown: str, page, config, files, **kwargs):
     the raw file would re-introduce YAML front matter, which Markdown then
     treats as a setext heading (`title: "..."` + `---` → visible H2).
     """
-    import sys
 
     src_path = getattr(getattr(page, "file", None), "src_path", None)
     if src_path != "about.md":

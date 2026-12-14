@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import re
 import html as html_module
+import re
 
 # Minimal init script - mermaid is already loaded via extra_javascript in mkdocs.base.yml
 MERMAID_INIT_JS = """

@@ -116,7 +116,7 @@ def write_site(root: Path, out_path: Path) -> int:
     if out_path.is_file():
         try:
             existing = json.loads(out_path.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
             existing = {}
     merged = {**existing, **mapping}
     out_path.parent.mkdir(parents=True, exist_ok=True)

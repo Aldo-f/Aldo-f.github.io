@@ -4,15 +4,20 @@ import pytest
 @pytest.fixture(scope="session", autouse=True)
 def start_http_server():
     """Start a simple HTTP server on port 8000 serving the built site."""
-    import subprocess, sys, os, time, urllib.request
+    import os
+    import subprocess
+    import sys
+    import time
+    import urllib.request
+
     site_dir = os.path.join(os.path.dirname(__file__), "..", "site")
     site_dir = os.path.abspath(site_dir)
-    
+
     # Skip if site directory doesn't exist (e.g. CI before build)
     if not os.path.isdir(site_dir):
         yield
         return
-    
+
     proc = subprocess.Popen(
         [
             sys.executable,
@@ -35,12 +40,12 @@ def start_http_server():
             ) as resp:
                 if resp.status == 200:
                     break
-        except Exception:
+        except OSError:
             time.sleep(0.5)
     else:
         proc.terminate()
-        pytest.fail(f"HTTP server failed to start on port 8000")
-    
+        pytest.fail("HTTP server failed to start on port 8000")
+
     yield
     proc.terminate()
     proc.wait()

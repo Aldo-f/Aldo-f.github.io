@@ -5,7 +5,9 @@ It expects a JSON object on stdin:
 and writes a JSON object on stdout with keys:
 answer, confidence, sources.
 """
-import sys, json, pathlib
+import json
+import pathlib
+import sys
 
 # Append the rag/ dir to import path so rag_query resolves
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
