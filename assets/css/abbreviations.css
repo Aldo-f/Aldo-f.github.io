@@ -728,3 +728,54 @@
 [data-md-color-scheme="slate"] .modal .abbr-checklist .ok{color:#81c784}
 .modal .form-actions{position:sticky;bottom:-1.5rem;background:var(--md-surface);padding:12px 0 4px}
 @media(min-width:720px){.modal #abbr-form{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.modal #abbr-form .form-actions,.modal #abbr-form .abbr-checklist,.modal #abbr-form .form-status{grid-column:1/-1}}
+
+/* ===== QA fixes 2026-12-14: add button, wrapping, sticky offsets ===== */
+/* 1. Add button: `#abbreviations-page * { padding: 0 }` (ID specificity)
+   outranked the unprefixed `.add-btn` padding, flattening the button.
+   Prefix the selector and match neighbour height/padding/radius. */
+#abbreviations-page .add-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--md-primary);
+  border-radius: 4px;
+  align-self: center;
+  line-height: 1.6;
+  min-height: 39px;
+}
+#abbreviations-page .tool-btn,
+#abbreviations-page .export-select,
+#abbreviations-page .search {
+  border-radius: 4px;
+  min-height: 39px;
+}
+#abbreviations-page .toolbar { align-items: center; }
+
+/* 2. Long expanded forms wrap instead of ellipsis-truncating, and the
+   page uses the empty space on wide screens. */
+#abbreviations-page .card-titles {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1400px) {
+  .md-grid:has(#abbreviations-page) { max-width: 80rem; }
+}
+
+/* 3+4. Material header is 48px tall; sticking the toolbar at 64px left
+   a 16px gap where cards peeked through. Stick flush under the header
+   (opaque surface background already set) and size the category panel
+   to the remaining viewport below its sticky offset, scrolling inside. */
+#abbreviations-page .toolbar { top: 48px; background: var(--md-surface); }
+#abbreviations-page .cat-sidebar {
+  top: 116px;
+  max-height: calc(100dvh - 132px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-bottom: 12px;
+}
+#abbreviations-page .category-list { padding-bottom: 4px; }
+@media (max-width: 900px) {
+  #abbreviations-page .toolbar { top: 48px; }
+  #abbreviations-page .cat-sidebar { max-height: 50vh; }
+}

@@ -33,7 +33,7 @@
       opened: 'GitHub issue form opened in a new tab. Review it and click Submit new issue.',
       copyMd: 'Copy markdown', copiedMd: 'Markdown copied!',
       previewEmpty: 'Start typing to preview your card…',
-      results: (a, d) => `${a} abbreviations, ${d} definitions shown`,
+      results: (a, d) => `${a} abbreviations \u00b7 ${d} definitions`,
       checkAbbr: 'Abbreviation format', checkTitle: 'Title', checkCats: 'Category', checkDef: 'Definition (10+ chars)', catsLabel: n => `${n} categories`,
     },
     nl: {
@@ -54,7 +54,7 @@
       opened: 'GitHub-issueformulier geopend in een nieuw tabblad. Controleer en klik op Submit new issue.',
       copyMd: 'Kopieer markdown', copiedMd: 'Markdown gekopieerd!',
       previewEmpty: 'Begin te typen voor een voorbeeld van je kaart…',
-      results: (a, d) => `${a} afkortingen, ${d} definities getoond`,
+      results: (a, d) => `${a} afkortingen \u00b7 ${d} definities`,
       checkAbbr: 'Formaat afkorting', checkTitle: 'Titel', checkCats: 'Categorie', checkDef: 'Definitie (10+ tekens)', catsLabel: n => `${n} categorieën`,
     },
   };
@@ -139,6 +139,7 @@
     const formStatus = document.getElementById('form-status');
     let lastFocused = null;
     let visible = []; // filtered entries, for export
+  let firstRender = true; // definitions visible by default
 
     // Category counts
     const catCounts = new Map();
@@ -209,7 +210,7 @@
         card.className = 'card';
         card.id = slug(abbr.abbreviation);
         // Auto-open when searching/filtering or deep-linked, keep manual state otherwise.
-        if (tokens.length || cat || openIds.has(card.id) ||
+        if (firstRender || tokens.length || cat || openIds.has(card.id) ||
             location.hash === '#' + card.id) card.classList.add('open');
 
         const header = document.createElement('div');
@@ -267,7 +268,13 @@
         cardsContainer.appendChild(card);
       });
 
-      if (countBadge) countBadge.textContent = S.results(visible.length, totalAnswers);
+      firstRender = false;
+  if (toggleAllBtn) {
+    const allOpen = visible.length > 0 &&
+      cardsContainer.querySelectorAll('.card:not(.open)').length === 0;
+    toggleAllBtn.textContent = allOpen ? S.collapse : S.expand;
+  }
+  if (countBadge) countBadge.textContent = S.results(visible.length, totalAnswers);
       if (clearBtn) clearBtn.hidden = !(tokens.length || cat);
       renderCategories();
 
