@@ -3,22 +3,22 @@
 Personal documentation hub for Aldo Fieuw's projects and home-lab services.
 
 [![GitHub Pages Deploy](https://github.com/Aldo-f/Aldo-f.github.io/actions/workflows/deploy.yml/badge.svg)](https://github.com/Aldo-f/Aldo-f.github.io/actions/workflows/deploy.yml)
-[![GitHub Pages Status](https://img.shields.io/github/actions/workflow/status/Aldo-f/Aldo-f.github.io/deploy.yml?branch=main&label=pages%20deploy)](https://aldo-f.github.io)
+[![GitHub Pages Status](https://img.shields.io/github/actions/workflow/status/Aldo-f/Aldo-f.github.io/deploy.yml?branch=main&label=pages%20deploy)](https://gh.usful.be)
 [![MkDocs Material](https://img.shields.io/badge/mkdocs%20material-9.7.7-blue)](https://squidfunk.github.io/mkdocs-material/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Last Updated](https://img.shields.io/github/last-commit/Aldo-f/Aldo-f.github.io/main)](https://github.com/Aldo-f/Aldo-f.github.io/commits/main)
 
 ## What's here
 
-Documentation collected from multiple repositories and served via [GitHub Pages](https://aldo-f.github.io):
+Documentation collected from multiple repositories and served via [GitHub Pages](https://gh.usful.be):
 
 | Project | Description |
 |---------|-------------|
-| **[Thuis](https://aldo-f.github.io/thuis-v5/website/docs/intro/)** | VRT MAX video downloader (v3–v5) |
-| **[Clock](https://aldo-f.github.io/clock/docs/)** | React clock studio |
-| **[Blanky](https://aldo-f.github.io/blanky/docs/)** | External link opener library |
-| **[Radio Community](https://aldo-f.github.io/radio-community/)** | Democratic internet radio |
-| **[Home-lab](https://aldo-f.github.io/home-lab-docs/)** | Home infrastructure docs |
+| **[Thuis](https://gh.usful.be/thuis-v5/website/docs/intro/)** | VRT MAX video downloader (v3–v5) |
+| **[Clock](https://gh.usful.be/clock/docs/)** | React clock studio |
+| **[Blanky](https://gh.usful.be/blanky/docs/)** | External link opener library |
+| **[Radio Community](https://gh.usful.be/radio-community/)** | Democratic internet radio |
+| **[Home-lab](https://gh.usful.be/home-lab-docs/)** | Home infrastructure docs |
 
 ## Structure
 
@@ -56,5 +56,5 @@ mkdocs build --strict -f mkdocs.nl.yml
 
 Pushes to `main` trigger automatic GitHub Pages deployment via the [deploy.yml](.github/workflows/deploy.yml) workflow.
 
-- English site → `https://aldo-f.github.io/`
-- Dutch site → `https://aldo-f.github.io/nl/`
+- English site → `https://gh.usful.be/`
+- Dutch site → `https://gh.usful.be/nl/`

@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: "🔤 Abbreviations cheatsheet"
-    url: https://aldo-f.github.io/abbreviations/
+    url: https://gh.usful.be/abbreviations/
     about: Search existing abbreviations or use the + Add Abbreviation form (pre-fills the abbreviation issue form).
   - name: "📚 Documentation hub"
-    url: https://aldo-f.github.io/
+    url: https://gh.usful.be/
     about: Browse the project documentation first — your question may already be answered there.

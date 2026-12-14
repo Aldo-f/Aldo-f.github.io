@@ -1,5 +1,5 @@
 INHERIT: mkdocs.base.yml
-site_url: https://aldo-f.github.io
+site_url: https://gh.usful.be/
 docs_dir: docs/en
 site_dir: site
 edit_uri: edit/main/docs/en/

@@ -3,7 +3,7 @@
 **Generated:** 2026-09-20
 
 ## OVERVIEW
-Personal documentation hub built with MkDocs Material, aggregating multiple repositories via multirepo plugin. Deployed to https://aldo-f.github.io via GitHub Pages.
+Personal documentation hub built with MkDocs Material, aggregating multiple repositories via multirepo plugin. Deployed to https://gh.usful.be via GitHub Pages.
 
 ## STRUCTURE
 ```

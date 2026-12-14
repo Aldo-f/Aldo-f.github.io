@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gh.usful.be/sitemap.xml
+Sitemap: https://gh.usful.be/nl/sitemap.xml

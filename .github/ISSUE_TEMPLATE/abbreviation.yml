@@ -1,5 +1,5 @@
 name: "🔤 Add abbreviation"
-description: Propose a new abbreviation (or an extra definition) for the abbreviations cheatsheet at aldo-f.github.io/abbreviations
+description: Propose a new abbreviation (or an extra definition) for the abbreviations cheatsheet at gh.usful.be/abbreviations
 title: "[Abbreviation] "
 labels: ["abbreviation", "abbreviation-proposal"]
 body:
@@ -9,7 +9,7 @@ body:
         Thanks for proposing an abbreviation! It will get its own page
         (`/abbreviations/<slug>/`) plus category pages once merged.
         You can also use the **+ Add Abbreviation** form on
-        https://aldo-f.github.io/abbreviations/ — it pre-fills this form.
+        https://gh.usful.be/abbreviations/ — it pre-fills this form.
   - type: input
     id: abbreviation
     attributes:

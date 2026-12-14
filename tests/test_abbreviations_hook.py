@@ -274,13 +274,13 @@ def test_seo_head_json_ld(monkeypatch):
     monkeypatch.setattr(abbrev, "_abbreviations", _sample_entries())
     page = types.SimpleNamespace(
         file=types.SimpleNamespace(src_path="abbreviations/rag.md"),
-        canonical_url="https://aldo-f.github.io/abbreviations/rag/",
+        canonical_url="https://gh.usful.be/abbreviations/rag/",
         meta={"title": "RAG — Retrieval-Augmented Generation", "description": "d"},
         title="RAG",
     )
     head = abbrev._seo_head(page)
     assert 'property="og:title"' in head
-    assert 'hreflang="nl" href="https://aldo-f.github.io/nl/abbreviations/rag/"' in head
+    assert 'hreflang="nl" href="https://gh.usful.be/nl/abbreviations/rag/"' in head
     assert '"@type": "DefinedTerm"' in head
     assert '"name": "RAG"' in head
 

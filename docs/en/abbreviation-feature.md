@@ -5,7 +5,7 @@ title: Full Abbreviation Feature Overview
 # Abbreviation Cheatsheet Feature – Full Overview
 
 ## Purpose
-The abbreviation feature provides a searchable, filterable, alphabetically‑sorted cheatsheet of technical abbreviations (e.g. **DRY**, **YAGNI**, **TDD**, **SDD**). It is intended for the documentation hub (https://aldo-f.github.io) and serves as a self‑service knowledge base for developers and maintainers.
+The abbreviation feature provides a searchable, filterable, alphabetically‑sorted cheatsheet of technical abbreviations (e.g. **DRY**, **YAGNI**, **TDD**, **SDD**). It is intended for the documentation hub (https://gh.usful.be) and serves as a self‑service knowledge base for developers and maintainers.
 
 ## Data Model
 Each abbreviation lives in its own markdown file under `abbreviations/` with the following structure:
