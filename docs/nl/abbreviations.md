@@ -22,9 +22,7 @@ description: Doorzoekbaar overzicht van technische afkortingen (DRY, YAGNI, TDD,
         autocomplete="off"
       >
     </div>
-    <select id="filter" class="filter" aria-label="Filter op categorie">
-      <option value="">Alle categorieën</option>
-    </select>
+    <button id="cat-toggle" class="tool-btn cat-toggle" type="button" aria-expanded="false" aria-controls="cat-sidebar">Categorieën</button>
     <button id="clear-btn" class="tool-btn" type="button" hidden>Wis</button>
     <button id="toggle-all-btn" class="tool-btn" type="button">Alles uitklappen</button>
     <select id="export-select" class="filter export-select" aria-label="Exporteer gefilterde resultaten">
@@ -41,13 +39,20 @@ description: Doorzoekbaar overzicht van technische afkortingen (DRY, YAGNI, TDD,
     >+ Voeg Afkorting Toe</button>
   </div>
 
-  <div id="category-chips" class="category-chips" role="group" aria-label="Filter op categorie"></div>
+  <div class="abbr-layout">
+    <aside id="cat-sidebar" class="cat-sidebar" aria-label="Categorieën">
+      <div class="cat-sidebar-head"><strong>Categorieën</strong><span id="cat-total" class="cat-total"></span></div>
+      <input type="search" id="category-search" class="cat-search" placeholder="Zoek categorie…" aria-label="Zoek categorieën" autocomplete="off">
+      <nav id="category-list" class="category-list" aria-label="Filter op categorie"></nav>
+    </aside>
+    <div class="abbr-main">
 
 
   <!-- Add Abbreviation Modal -->
   <div id="add-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
     <div class="modal-overlay"></div>
     <div class="modal-content">
+      <button type="button" id="modal-close" class="modal-close" aria-label="Close">×</button>
       <h2 id="modal-title">Voeg Afkorting Toe</h2>
       <form id="abbr-form" novalidate>
         <div class="form-group">
@@ -63,7 +68,7 @@ description: Doorzoekbaar overzicht van technische afkortingen (DRY, YAGNI, TDD,
         <div class="form-group">
           <label for="abbr-title">Titel</label>
           <input type="text" id="abbr-title" name="title" required
-                 placeholder="bijv. Out of Memory">
+                 placeholder="bijv. Out of Memory"><span class="char-count" data-count-for="abbr-title"></span>
         </div>
         <div class="form-group">
           <label for="abbr-categories">Categorieën</label>
@@ -78,6 +83,10 @@ description: Doorzoekbaar overzicht van technische afkortingen (DRY, YAGNI, TDD,
                     placeholder="Een duidelijke, beknopte definitie..."></textarea>
         </div>
         <div class="form-group">
+          <label for="abbr-source">Bron (optioneel)</label>
+          <input type="url" id="abbr-source" name="source" placeholder="https://…">
+        </div>
+        <div class="form-group">
           <label>Voorbeeld</label>
           <div id="abbr-preview" aria-live="polite"></div>
           <details class="md-details">
@@ -86,6 +95,7 @@ description: Doorzoekbaar overzicht van technische afkortingen (DRY, YAGNI, TDD,
             <button type="button" id="copy-md-btn" class="btn-cancel">Kopieer markdown</button>
           </details>
         </div>
+        <ul id="abbr-checklist" class="abbr-checklist" aria-live="polite"></ul>
         <div class="form-actions">
           <button type="button" id="cancel-btn" class="btn-cancel">Annuleer</button>
           <button type="submit" id="submit-btn" class="btn-submit">Open GitHub-issueformulier</button>
@@ -96,6 +106,9 @@ description: Doorzoekbaar overzicht van technische afkortingen (DRY, YAGNI, TDD,
   </div>
 
   <div id="cards" role="list" aria-live="polite"></div>
+
+    </div>
+  </div>
 
   <div class="howto">
     <h2>Hoe een nieuwe afkorting toevoegen</h2>

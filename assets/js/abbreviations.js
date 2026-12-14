@@ -1,7 +1,6 @@
 /**
  * Abbreviations Cheatsheet - client-side interactivity.
- * Search (multi-token, accent-insensitive, highlighted), category chips +
- * filter, links to per-abbreviation and per-category SEO pages, copy,
+ * Search (multi-token, accent-insensitive, highlighted), category sidebar + filter, links to per-abbreviation and per-category SEO pages, copy,
  * expand/collapse, deep links, export, keyboard shortcuts, and the
  * add-abbreviation proposal form (live preview, duplicate check, category
  * suggestions, generated markdown, pre-filled GitHub issue form).
@@ -35,6 +34,7 @@
       copyMd: 'Copy markdown', copiedMd: 'Markdown copied!',
       previewEmpty: 'Start typing to preview your card…',
       results: (a, d) => `${a} abbreviations, ${d} definitions shown`,
+      checkAbbr: 'Abbreviation format', checkTitle: 'Title', checkCats: 'Category', checkDef: 'Definition (10+ chars)', catsLabel: n => `${n} categories`,
     },
     nl: {
       all: 'Alle categorieën', abbrs: 'afkortingen', defs: 'definities',
@@ -55,6 +55,7 @@
       copyMd: 'Kopieer markdown', copiedMd: 'Markdown gekopieerd!',
       previewEmpty: 'Begin te typen voor een voorbeeld van je kaart…',
       results: (a, d) => `${a} afkortingen, ${d} definities getoond`,
+      checkAbbr: 'Formaat afkorting', checkTitle: 'Titel', checkCats: 'Categorie', checkDef: 'Definitie (10+ tekens)', catsLabel: n => `${n} categorieën`,
     },
   };
 
@@ -124,7 +125,11 @@
     const filterSelect = document.getElementById('filter');
     const cardsContainer = document.getElementById('cards');
     const countBadge = document.getElementById('count-badge');
-    const chipsContainer = document.getElementById('category-chips');
+    const categoryList = document.getElementById('category-list');
+    const categorySearch = document.getElementById('category-search');
+    const catToggle = document.getElementById('cat-toggle');
+    const catSidebar = document.getElementById('cat-sidebar');
+    let activeCategory = '';
     const clearBtn = document.getElementById('clear-btn');
     const toggleAllBtn = document.getElementById('toggle-all-btn');
     const exportSelect = document.getElementById('export-select');
@@ -141,40 +146,40 @@
       (ans.categories || []).forEach(c => catCounts.set(c, (catCounts.get(c) || 0) + 1))));
     const categories = [...catCounts.keys()].sort();
 
-    if (filterSelect) {
-      filterSelect.innerHTML = `<option value="">${escapeHtml(S.all)}</option>` +
-        categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)} (${catCounts.get(c)})</option>`).join('');
-    }
-    function renderChips() {
-      if (!chipsContainer) return;
-      const active = filterSelect ? filterSelect.value : '';
-      chipsContainer.innerHTML = '';
-      const mk = (value, label) => {
-        const wrap = document.createElement('span');
-        wrap.className = 'chip-wrap';
+    function renderCategories() {
+      if (!categoryList) return;
+      const q = normalize(categorySearch ? categorySearch.value : '');
+      const total = document.getElementById('cat-total');
+      if (total) total.textContent = S.catsLabel(categories.length);
+      categoryList.innerHTML = '';
+      const mk = (value, label, count) => {
+        const row = document.createElement('div');
+        row.className = 'cat-row' + (activeCategory === value ? ' cat-active' : '');
         const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'chip' + (active === value ? ' chip-active' : '');
-        b.textContent = label;
-        b.setAttribute('aria-pressed', String(active === value));
+        b.type = 'button'; b.className = 'cat-btn';
+        b.setAttribute('aria-pressed', String(activeCategory === value));
+        b.innerHTML = `<span class="cat-name">${escapeHtml(label)}</span><span class="cat-count">${count}</span>`;
         b.addEventListener('click', () => {
-          if (filterSelect) filterSelect.value = active === value ? '' : value;
+          activeCategory = activeCategory === value ? '' : value;
+          if (window.innerWidth <= 900 && catSidebar) {
+            catSidebar.classList.remove('open');
+            if (catToggle) catToggle.setAttribute('aria-expanded', 'false');
+          }
           render();
         });
-        wrap.appendChild(b);
-        if (value) { // link to the category SEO page
+        row.appendChild(b);
+        if (value) {
           const a = document.createElement('a');
-          a.className = 'chip-page-link';
-          a.href = `${base}category/${pageSlug(value)}/`;
-          a.textContent = '↗';
-          a.title = `${S.categoryPage}: ${value}`;
+          a.className = 'chip-page-link'; a.href = `${base}category/${pageSlug(value)}/`;
+          a.textContent = '↗'; a.title = `${S.categoryPage}: ${value}`;
           a.setAttribute('aria-label', `${S.categoryPage}: ${value}`);
-          wrap.appendChild(a);
+          row.appendChild(a);
         }
-        chipsContainer.appendChild(wrap);
+        categoryList.appendChild(row);
       };
-      mk('', S.all);
-      categories.forEach(c => mk(c, `${c} (${catCounts.get(c)})`));
+      if (!q) mk('', S.all, DATA.length);
+      categories.filter(c => !q || normalize(c).includes(q))
+        .forEach(c => mk(c, c, catCounts.get(c)));
     }
 
     function matches(abbr, ans, tokens, cat) {
@@ -187,7 +192,7 @@
 
     function render() {
       const tokens = normalize(searchInput ? searchInput.value : '').split(/\s+/).filter(Boolean);
-      const cat = filterSelect ? filterSelect.value : '';
+      const cat = activeCategory;
       const openIds = new Set([...cardsContainer.querySelectorAll('.card.open')].map(c => c.id));
       cardsContainer.innerHTML = '';
       visible = [];
@@ -264,7 +269,7 @@
 
       if (countBadge) countBadge.textContent = S.results(visible.length, totalAnswers);
       if (clearBtn) clearBtn.hidden = !(tokens.length || cat);
-      renderChips();
+      renderCategories();
 
       if (!visible.length) {
         cardsContainer.innerHTML =
@@ -305,6 +310,7 @@
       title: document.getElementById('abbr-title'),
       cats: document.getElementById('abbr-categories'),
       def: document.getElementById('abbr-definition'),
+      source: document.getElementById('abbr-source'),
     };
     const preview = document.getElementById('abbr-preview');
     const mdPreview = document.getElementById('abbr-markdown');
@@ -319,6 +325,7 @@
         cats: (fields.cats ? fields.cats.value : '')
           .split(',').map(c => c.trim().toLowerCase()).filter(Boolean),
         definition: (fields.def ? fields.def.value : '').trim(),
+        source: (fields.source ? fields.source.value : '').trim(),
       };
     }
     function entryMarkdown(v) {
@@ -333,6 +340,19 @@
     function updatePreview() {
       if (!preview && !mdPreview && !dupHint) return;
       const v = formValues();
+      const checklist = document.getElementById('abbr-checklist');
+      if (checklist) {
+        const items = [[ABBR_RE.test(v.abbreviation), S.checkAbbr],
+          [v.title.length >= 3, S.checkTitle], [v.cats.length > 0, S.checkCats],
+          [v.definition.length >= 10, S.checkDef]];
+        checklist.innerHTML = items.map(([ok, label]) =>
+          `<li class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${escapeHtml(label)}</li>`).join('');
+      }
+      document.querySelectorAll('[data-count-for]').forEach(el => {
+        const input = document.getElementById(el.dataset.countFor);
+        el.textContent = input && input.value ? `${input.value.length}` : '';
+      });
+      try { localStorage.setItem('abbr-draft-' + lang, JSON.stringify(v)); } catch (e) {}
       if (dupHint) {
         const existing = v.abbreviation ? findExisting(v.abbreviation) : null;
         if (!v.abbreviation) { dupHint.textContent = ''; dupHint.className = 'hint'; }
@@ -406,6 +426,15 @@
       lastFocused = document.activeElement;
       modal.hidden = false;
       document.body.style.overflow = 'hidden';
+      try {
+        const draft = JSON.parse(localStorage.getItem('abbr-draft-' + lang) || 'null');
+        if (draft && fields.abbr && !fields.abbr.value) {
+          fields.abbr.value = draft.abbreviation || ''; fields.title.value = draft.title || '';
+          fields.cats.value = (draft.cats || []).join(', ');
+          fields.def.value = draft.definition || '';
+          if (fields.source) fields.source.value = draft.source || '';
+        }
+      } catch (e) {}
       updatePreview();
       if (fields.abbr) fields.abbr.focus();
     }
@@ -441,19 +470,26 @@
         full_name: v.title,
         categories: v.cats.join(', '),
         definition: v.definition,
+        source: v.source,
       });
       window.open(`https://github.com/${GITHUB_REPO}/issues/new?${params}`,
         '_blank', 'noopener');
+      try { localStorage.removeItem('abbr-draft-' + lang); } catch (e) {}
       const duplicate = !!findExisting(v.abbreviation);
       showStatus((duplicate ? S.duplicate + ' ' : '') + S.opened, 'success');
     }
 
     const debounced = debounce(render, 120);
     if (searchInput) searchInput.addEventListener('input', debounced);
-    if (filterSelect) filterSelect.addEventListener('change', render);
+    if (categorySearch) categorySearch.addEventListener('input', renderCategories);
+    if (catToggle && catSidebar) catToggle.addEventListener('click', () => {
+      const open = catSidebar.classList.toggle('open');
+      catToggle.setAttribute('aria-expanded', String(open));
+      if (open && categorySearch) categorySearch.focus();
+    });
     if (clearBtn) clearBtn.addEventListener('click', () => {
       if (searchInput) searchInput.value = '';
-      if (filterSelect) filterSelect.value = '';
+      activeCategory = '';
       render();
       if (searchInput) searchInput.focus();
     });
@@ -475,6 +511,8 @@
     if (modal) {
       const overlay = modal.querySelector('.modal-overlay');
       if (overlay) overlay.addEventListener('click', closeModal);
+      const closeBtn = document.getElementById('modal-close');
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
       const cancel = document.getElementById('cancel-btn');
       if (cancel) cancel.addEventListener('click', () => {
         closeModal();

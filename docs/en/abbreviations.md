@@ -23,9 +23,7 @@ description: Searchable cheatsheet of technical abbreviations (DRY, YAGNI, TDD, 
         autocomplete="off"
       >
     </div>
-    <select id="filter" class="filter" aria-label="Filter by category">
-      <option value="">All categories</option>
-    </select>
+    <button id="cat-toggle" class="tool-btn cat-toggle" type="button" aria-expanded="false" aria-controls="cat-sidebar">Categories</button>
     <button id="clear-btn" class="tool-btn" type="button" hidden>Clear</button>
     <button id="toggle-all-btn" class="tool-btn" type="button">Expand all</button>
     <select id="export-select" class="filter export-select" aria-label="Export filtered results">
@@ -42,12 +40,19 @@ description: Searchable cheatsheet of technical abbreviations (DRY, YAGNI, TDD, 
     >+ Add Abbreviation</button>
   </div>
 
-  <div id="category-chips" class="category-chips" role="group" aria-label="Filter by category"></div>
+  <div class="abbr-layout">
+    <aside id="cat-sidebar" class="cat-sidebar" aria-label="Categories">
+      <div class="cat-sidebar-head"><strong>Categories</strong><span id="cat-total" class="cat-total"></span></div>
+      <input type="search" id="category-search" class="cat-search" placeholder="Search categories…" aria-label="Search categories" autocomplete="off">
+      <nav id="category-list" class="category-list" aria-label="Filter by category"></nav>
+    </aside>
+    <div class="abbr-main">
 
   <!-- Add Abbreviation Modal -->
   <div id="add-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
     <div class="modal-overlay"></div>
     <div class="modal-content">
+      <button type="button" id="modal-close" class="modal-close" aria-label="Close">×</button>
       <h2 id="modal-title">Add Abbreviation</h2>
       <form id="abbr-form" novalidate>
         <div class="form-group">
@@ -63,7 +68,7 @@ description: Searchable cheatsheet of technical abbreviations (DRY, YAGNI, TDD, 
         <div class="form-group">
           <label for="abbr-title">Title</label>
           <input type="text" id="abbr-title" name="title" required
-                 placeholder="e.g. Out of Memory">
+                 placeholder="e.g. Out of Memory"><span class="char-count" data-count-for="abbr-title"></span>
         </div>
         <div class="form-group">
           <label for="abbr-categories">Categories</label>
@@ -78,6 +83,10 @@ description: Searchable cheatsheet of technical abbreviations (DRY, YAGNI, TDD, 
                     placeholder="A clear, concise definition..."></textarea>
         </div>
         <div class="form-group">
+          <label for="abbr-source">Source (optional)</label>
+          <input type="url" id="abbr-source" name="source" placeholder="https://…">
+        </div>
+        <div class="form-group">
           <label>Preview</label>
           <div id="abbr-preview" aria-live="polite"></div>
           <details class="md-details">
@@ -86,6 +95,7 @@ description: Searchable cheatsheet of technical abbreviations (DRY, YAGNI, TDD, 
             <button type="button" id="copy-md-btn" class="btn-cancel">Copy markdown</button>
           </details>
         </div>
+        <ul id="abbr-checklist" class="abbr-checklist" aria-live="polite"></ul>
         <div class="form-actions">
           <button type="button" id="cancel-btn" class="btn-cancel">Cancel</button>
           <button type="submit" id="submit-btn" class="btn-submit">Open GitHub issue form</button>
@@ -96,6 +106,9 @@ description: Searchable cheatsheet of technical abbreviations (DRY, YAGNI, TDD, 
   </div>
 
   <div id="cards" role="list" aria-live="polite"></div>
+
+    </div>
+  </div>
 
   <div class="howto">
     <h2>How to add a new abbreviation</h2>
