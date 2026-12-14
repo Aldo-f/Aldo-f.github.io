@@ -1,5 +1,6 @@
 ---
 title: Abbreviations Cheatsheet
+description: Searchable cheatsheet of technical abbreviations (DRY, YAGNI, TDD, RAG, CI/CD, mTLS…) with definitions, categories and a dedicated page per abbreviation.
 ---
 
 <div id="abbreviations-page" data-lang="en">
@@ -57,6 +58,7 @@ title: Abbreviations Cheatsheet
                  title="2-15 characters: letters, digits and / + . _ -"
                  aria-describedby="abbr-hint">
           <span id="abbr-hint" class="hint">2-15 characters, e.g. OOM, CI/CD, K3s, mTLS</span>
+          <span id="abbr-duplicate-hint" class="hint" aria-live="polite"></span>
         </div>
         <div class="form-group">
           <label for="abbr-title">Title</label>
@@ -67,16 +69,26 @@ title: Abbreviations Cheatsheet
           <label for="abbr-categories">Categories</label>
           <input type="text" id="abbr-categories" name="categories" required
                  placeholder="e.g. kubernetes, infrastructure, reliability">
-          <span class="hint">Comma-separated tags</span>
+          <span class="hint">Comma-separated tags — click a suggestion to add it</span>
+          <div id="cat-suggestions" class="cat-suggestions" role="group" aria-label="Suggested categories"></div>
         </div>
         <div class="form-group">
           <label for="abbr-definition">Definition</label>
           <textarea id="abbr-definition" name="definition" required rows="3"
                     placeholder="A clear, concise definition..."></textarea>
         </div>
+        <div class="form-group">
+          <label>Preview</label>
+          <div id="abbr-preview" aria-live="polite"></div>
+          <details class="md-details">
+            <summary>Generated markdown (abbreviations/&lt;ABBR&gt;.md)</summary>
+            <pre id="abbr-markdown" class="md-preview"></pre>
+            <button type="button" id="copy-md-btn" class="btn-cancel">Copy markdown</button>
+          </details>
+        </div>
         <div class="form-actions">
           <button type="button" id="cancel-btn" class="btn-cancel">Cancel</button>
-          <button type="submit" id="submit-btn" class="btn-submit">Open on GitHub</button>
+          <button type="submit" id="submit-btn" class="btn-submit">Open GitHub issue form</button>
         </div>
         <div id="form-status" class="form-status" aria-live="polite"></div>
       </form>
@@ -87,7 +99,7 @@ title: Abbreviations Cheatsheet
 
   <div class="howto">
     <h2>How to add a new abbreviation</h2>
-    <p>Click the <strong>+ Add Abbreviation</strong> button above and fill in the form. It will open a pre-filled issue on GitHub for review. After your proposal is approved, it will be added to the site.</p>
+    <p>Click the <strong>+ Add Abbreviation</strong> button above and fill in the form. It opens the pre-filled <strong>Add abbreviation</strong> issue form on GitHub for review; once merged, the abbreviation gets its own page (e.g. <code>/abbreviations/rag/</code>) and appears on its category pages (e.g. <code>/abbreviations/category/ai/</code>). After your proposal is approved, it will be added to the site.</p>
     <p><strong>Requirements:</strong></p>
     <ul>
       <li>Abbreviation: 2-15 characters (letters, digits, / + . _ -), e.g. CI/CD, K3s, mTLS</li>

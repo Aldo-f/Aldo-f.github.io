@@ -1,14 +1,17 @@
 /**
  * Abbreviations Cheatsheet - client-side interactivity.
  * Search (multi-token, accent-insensitive, highlighted), category chips +
- * filter, copy, expand/collapse, deep links, export, keyboard shortcuts,
- * add-abbreviation proposal form. No dependencies.
+ * filter, links to per-abbreviation and per-category SEO pages, copy,
+ * expand/collapse, deep links, export, keyboard shortcuts, and the
+ * add-abbreviation proposal form (live preview, duplicate check, category
+ * suggestions, generated markdown, pre-filled GitHub issue form).
+ * Also wires copy buttons on the generated abbreviation pages.
+ * No dependencies.
  */
 (function () {
   'use strict';
 
   const GITHUB_REPO = 'Aldo-f/Aldo-f.github.io';
-  const ISSUE_LABEL = 'abbreviation-proposal';
   // Allow real-world forms: CI/CD, K3s, mTLS, RTO/RPO, GitOps, vLLM.
   const ABBR_RE = /^[A-Za-z][A-Za-z0-9/+._-]{1,14}$/;
 
@@ -19,11 +22,18 @@
       clear: 'Clear search & filters', copy: 'Copy', copied: 'Copied!',
       copyTitle: 'Copy abbreviation and definition', expand: 'Expand all',
       collapse: 'Collapse all', exportLabel: 'Export filtered results',
+      details: 'Details', detailsTitle: 'Open the page for this abbreviation',
+      categoryPage: 'Open category page',
       duplicate: 'This abbreviation already exists — your proposal will be added as an extra definition.',
+      duplicateTitle: 'That exact title already exists for this abbreviation.',
+      available: 'New abbreviation — not in the cheatsheet yet.',
       invalidAbbr: 'Use 2-15 characters: letters, digits and / + . _ - (e.g. CI/CD, K3s, mTLS).',
-      needTitle: 'Please enter a title.', needCats: 'Please enter at least one category.',
-      needDef: 'Please enter a definition.',
-      opened: 'Issue opened in a new tab. Review it and click Submit new issue on GitHub.',
+      needTitle: 'Please enter a title (min. 3 characters).',
+      needCats: 'Please enter at least one category.',
+      needDef: 'Please enter a definition (min. 10 characters).',
+      opened: 'GitHub issue form opened in a new tab. Review it and click Submit new issue.',
+      copyMd: 'Copy markdown', copiedMd: 'Markdown copied!',
+      previewEmpty: 'Start typing to preview your card…',
       results: (a, d) => `${a} abbreviations, ${d} definitions shown`,
     },
     nl: {
@@ -32,11 +42,18 @@
       clear: 'Wis zoekopdracht & filters', copy: 'Kopieer', copied: 'Gekopieerd!',
       copyTitle: 'Kopieer afkorting en definitie', expand: 'Alles uitklappen',
       collapse: 'Alles inklappen', exportLabel: 'Exporteer gefilterde resultaten',
+      details: 'Details', detailsTitle: 'Open de pagina van deze afkorting',
+      categoryPage: 'Open categoriepagina',
       duplicate: 'Deze afkorting bestaat al — je voorstel wordt een extra definitie.',
+      duplicateTitle: 'Die exacte titel bestaat al voor deze afkorting.',
+      available: 'Nieuwe afkorting — nog niet in het overzicht.',
       invalidAbbr: 'Gebruik 2-15 tekens: letters, cijfers en / + . _ - (bijv. CI/CD, K3s, mTLS).',
-      needTitle: 'Vul een titel in.', needCats: 'Vul minstens één categorie in.',
-      needDef: 'Vul een definitie in.',
-      opened: 'Issue geopend in een nieuw tabblad. Controleer en klik op Submit new issue op GitHub.',
+      needTitle: 'Vul een titel in (min. 3 tekens).',
+      needCats: 'Vul minstens één categorie in.',
+      needDef: 'Vul een definitie in (min. 10 tekens).',
+      opened: 'GitHub-issueformulier geopend in een nieuw tabblad. Controleer en klik op Submit new issue.',
+      copyMd: 'Kopieer markdown', copiedMd: 'Markdown gekopieerd!',
+      previewEmpty: 'Begin te typen voor een voorbeeld van je kaart…',
       results: (a, d) => `${a} afkortingen, ${d} definities getoond`,
     },
   };
@@ -50,8 +67,11 @@
     div.textContent = text || '';
     return div.innerHTML;
   }
+  function pageSlug(text) {
+    return normalize(text).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
   function slug(abbr) {
-    return 'abbr-' + normalize(abbr).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return 'abbr-' + pageSlug(abbr);
   }
   function highlight(text, tokens) {
     let out = escapeHtml(text);
@@ -65,12 +85,38 @@
     let id;
     return (...args) => { clearTimeout(id); id = setTimeout(() => fn(...args), delay); };
   }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+      ta.remove();
+      return ok;
+    }
+  }
+
+  // Copy buttons on generated per-abbreviation pages (no cheatsheet here).
+  function initCopyButtons() {
+    document.querySelectorAll('[data-copy-text]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (await copyText(btn.dataset.copyText)) {
+          const original = btn.textContent;
+          btn.textContent = btn.dataset.copiedLabel || 'Copied!';
+          setTimeout(() => { btn.textContent = original; }, 1600);
+        }
+      });
+    });
+  }
 
   function init() {
+    initCopyButtons();
     const page = document.getElementById('abbreviations-page');
     if (!page) return;
     const lang = (page.dataset.lang || document.documentElement.lang || 'en').startsWith('nl') ? 'nl' : 'en';
     const S = STRINGS[lang];
+    const base = lang === 'nl' ? '/nl/abbreviations/' : '/abbreviations/';
     const DATA = (window.ABBREVIATIONS || []).slice()
       .sort((a, b) => a.abbreviation.localeCompare(b.abbreviation, undefined, { sensitivity: 'base' }));
 
@@ -104,6 +150,8 @@
       const active = filterSelect ? filterSelect.value : '';
       chipsContainer.innerHTML = '';
       const mk = (value, label) => {
+        const wrap = document.createElement('span');
+        wrap.className = 'chip-wrap';
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'chip' + (active === value ? ' chip-active' : '');
@@ -113,7 +161,17 @@
           if (filterSelect) filterSelect.value = active === value ? '' : value;
           render();
         });
-        chipsContainer.appendChild(b);
+        wrap.appendChild(b);
+        if (value) { // link to the category SEO page
+          const a = document.createElement('a');
+          a.className = 'chip-page-link';
+          a.href = `${base}category/${pageSlug(value)}/`;
+          a.textContent = '↗';
+          a.title = `${S.categoryPage}: ${value}`;
+          a.setAttribute('aria-label', `${S.categoryPage}: ${value}`);
+          wrap.appendChild(a);
+        }
+        chipsContainer.appendChild(wrap);
       };
       mk('', S.all);
       categories.forEach(c => mk(c, `${c} (${catCounts.get(c)})`));
@@ -166,6 +224,12 @@
           history.replaceState(null, '', open ? '#' + card.id : location.pathname + location.search);
         });
 
+        const details = document.createElement('a');
+        details.className = 'details-link';
+        details.href = `${base}${abbr.slug || pageSlug(abbr.abbreviation)}/`;
+        details.textContent = `${S.details} →`;
+        details.title = `${S.detailsTitle}: ${abbr.abbreviation}`;
+
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
         copyBtn.className = 'copy-btn';
@@ -175,16 +239,12 @@
         copyBtn.addEventListener('click', async () => {
           const text = answers.map(a =>
             `${abbr.abbreviation} — ${a.title}: ${a.definition}`).join('\n');
-          try { await navigator.clipboard.writeText(text); }
-          catch (e) {
-            const ta = document.createElement('textarea');
-            ta.value = text; document.body.appendChild(ta); ta.select();
-            document.execCommand('copy'); ta.remove();
+          if (await copyText(text)) {
+            copyBtn.textContent = S.copied;
+            setTimeout(() => { copyBtn.textContent = S.copy; }, 1600);
           }
-          copyBtn.textContent = S.copied;
-          setTimeout(() => { copyBtn.textContent = S.copy; }, 1600);
         });
-        header.append(toggle, copyBtn);
+        header.append(toggle, details, copyBtn);
 
         const body = document.createElement('div');
         body.className = 'card-body';
@@ -194,12 +254,8 @@
           el.className = 'answer';
           el.innerHTML = `<h3>${highlight(a.title || '', tokens)}</h3>` +
             `<div class="tags">${(a.categories || []).map(c =>
-              `<button type="button" class="tag" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join('')}</div>` +
+              `<a class="tag" href="${base}category/${pageSlug(c)}/" title="${escapeHtml(S.categoryPage)}: ${escapeHtml(c)}">${escapeHtml(c)}</a>`).join('')}</div>` +
             `<p class="definition">${highlight(a.definition || '', tokens)}</p>`;
-          el.querySelectorAll('.tag').forEach(tag => tag.addEventListener('click', () => {
-            if (filterSelect) filterSelect.value = tag.dataset.cat;
-            render();
-          }));
           body.appendChild(el);
         });
         card.append(header, body);
@@ -243,14 +299,115 @@
       URL.revokeObjectURL(url);
     }
 
-    // Modal with focus trap
+    // ---- Add Abbreviation modal: preview, live validation, markdown ----
+    const fields = {
+      abbr: document.getElementById('abbr-abbreviation'),
+      title: document.getElementById('abbr-title'),
+      cats: document.getElementById('abbr-categories'),
+      def: document.getElementById('abbr-definition'),
+    };
+    const preview = document.getElementById('abbr-preview');
+    const mdPreview = document.getElementById('abbr-markdown');
+    const dupHint = document.getElementById('abbr-duplicate-hint');
+    const catSuggestions = document.getElementById('cat-suggestions');
+    const copyMdBtn = document.getElementById('copy-md-btn');
+
+    function formValues() {
+      return {
+        abbreviation: (fields.abbr ? fields.abbr.value : '').trim(),
+        title: (fields.title ? fields.title.value : '').trim(),
+        cats: (fields.cats ? fields.cats.value : '')
+          .split(',').map(c => c.trim().toLowerCase()).filter(Boolean),
+        definition: (fields.def ? fields.def.value : '').trim(),
+      };
+    }
+    function entryMarkdown(v) {
+      return `---\nabbreviation: ${v.abbreviation || 'NEW_ABBREVIATION'}\n---\n` +
+        `## ${v.title || 'Full Name'}\n` +
+        `**Category:** ${v.cats.join(', ') || 'software-engineering'}\n` +
+        `**Definition:** ${v.definition || 'A short description…'}\n`;
+    }
+    function findExisting(abbreviation) {
+      return DATA.find(a => normalize(a.abbreviation) === normalize(abbreviation));
+    }
+    function updatePreview() {
+      if (!preview && !mdPreview && !dupHint) return;
+      const v = formValues();
+      if (dupHint) {
+        const existing = v.abbreviation ? findExisting(v.abbreviation) : null;
+        if (!v.abbreviation) { dupHint.textContent = ''; dupHint.className = 'hint'; }
+        else if (!ABBR_RE.test(v.abbreviation)) {
+          dupHint.textContent = S.invalidAbbr; dupHint.className = 'hint hint-error';
+        } else if (existing) {
+          const sameTitle = v.title && existing.answers.some(
+            a => normalize(a.title) === normalize(v.title));
+          dupHint.textContent = sameTitle ? S.duplicateTitle : S.duplicate;
+          dupHint.className = 'hint hint-warn';
+        } else {
+          dupHint.textContent = S.available; dupHint.className = 'hint hint-ok';
+        }
+      }
+      if (preview) {
+        if (!v.abbreviation && !v.title && !v.definition) {
+          preview.innerHTML = `<p class="preview-empty">${escapeHtml(S.previewEmpty)}</p>`;
+        } else {
+          preview.innerHTML =
+            `<article class="card open preview-card"><div class="card-header">` +
+            `<span class="abbr">${escapeHtml(v.abbreviation || '???')}</span>` +
+            `<span class="card-titles">${escapeHtml(v.title)}</span></div>` +
+            `<div class="card-body"><div class="answer">` +
+            `<div class="tags">${v.cats.map(c =>
+              `<span class="tag">${escapeHtml(c)}</span>`).join('')}</div>` +
+            `<p class="definition">${escapeHtml(v.definition)}</p>` +
+            `</div></div></article>`;
+        }
+      }
+      if (mdPreview) mdPreview.textContent = entryMarkdown(v);
+      if (catSuggestions) {
+        const typed = fields.cats ? fields.cats.value.split(',').pop().trim().toLowerCase() : '';
+        const chosen = new Set(v.cats);
+        const pool = categories.filter(c => !chosen.has(c));
+        const suggested = (typed
+          ? pool.filter(c => c.includes(typed))
+          : pool.slice().sort((a, b) => catCounts.get(b) - catCounts.get(a))
+        ).slice(0, 8);
+        catSuggestions.innerHTML = '';
+        suggested.forEach(c => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chip chip-suggest';
+          b.textContent = `+ ${c} (${catCounts.get(c)})`;
+          b.addEventListener('click', () => {
+            const current = formValues().cats;
+            if (!current.includes(c)) current.push(c);
+            fields.cats.value = current.join(', ') + ', ';
+            fields.cats.focus();
+            updatePreview();
+          });
+          catSuggestions.appendChild(b);
+        });
+      }
+    }
+    Object.values(fields).forEach(input => {
+      if (input) input.addEventListener('input', () => {
+        input.removeAttribute('aria-invalid');
+        updatePreview();
+      });
+    });
+    if (copyMdBtn) copyMdBtn.addEventListener('click', async () => {
+      if (await copyText(entryMarkdown(formValues()))) {
+        copyMdBtn.textContent = S.copiedMd;
+        setTimeout(() => { copyMdBtn.textContent = S.copyMd; }, 1600);
+      }
+    });
+
     function openModal() {
       if (!modal) return;
       lastFocused = document.activeElement;
       modal.hidden = false;
       document.body.style.overflow = 'hidden';
-      const input = document.getElementById('abbr-abbreviation');
-      if (input) input.focus();
+      updatePreview();
+      if (fields.abbr) fields.abbr.focus();
     }
     function closeModal() {
       if (!modal) return;
@@ -265,27 +422,29 @@
     }
     function handleSubmit(e) {
       e.preventDefault();
-      const abbrInput = document.getElementById('abbr-abbreviation');
-      const titleInput = document.getElementById('abbr-title');
-      const catsInput = document.getElementById('abbr-categories');
-      const defInput = document.getElementById('abbr-definition');
-      const abbreviation = (abbrInput.value || '').trim();
-      const title = (titleInput.value || '').trim();
-      const cats = (catsInput.value || '').split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
-      const definition = (defInput.value || '').trim();
-      const fail = (msg, input) => { showStatus(msg, 'error'); input.focus(); input.setAttribute('aria-invalid', 'true'); };
-      [abbrInput, titleInput, catsInput, defInput].forEach(i => i.removeAttribute('aria-invalid'));
-      if (!ABBR_RE.test(abbreviation)) return fail(S.invalidAbbr, abbrInput);
-      if (title.length < 3) return fail(S.needTitle, titleInput);
-      if (!cats.length) return fail(S.needCats, catsInput);
-      if (definition.length < 10) return fail(S.needDef, defInput);
+      const v = formValues();
+      const fail = (msg, input) => {
+        showStatus(msg, 'error'); input.focus();
+        input.setAttribute('aria-invalid', 'true');
+      };
+      Object.values(fields).forEach(i => { if (i) i.removeAttribute('aria-invalid'); });
+      if (!ABBR_RE.test(v.abbreviation)) return fail(S.invalidAbbr, fields.abbr);
+      if (v.title.length < 3) return fail(S.needTitle, fields.title);
+      if (!v.cats.length) return fail(S.needCats, fields.cats);
+      if (v.definition.length < 10) return fail(S.needDef, fields.def);
 
-      const duplicate = DATA.some(a => normalize(a.abbreviation) === normalize(abbreviation));
-      const body = `## ${title}\n\n**Abbreviation:** ${abbreviation}\n**Category:** ${cats.join(', ')}\n**Definition:** ${definition}\n\n---\n*Submitted via the abbreviations form on aldo-f.github.io*`;
-      const url = `https://github.com/${GITHUB_REPO}/issues/new?title=` +
-        encodeURIComponent(`[Proposal] Add ${abbreviation}`) +
-        `&body=${encodeURIComponent(body)}&labels=${encodeURIComponent(ISSUE_LABEL)}`;
-      window.open(url, '_blank', 'noopener');
+      // Pre-fill the "Add abbreviation" issue form (.github/ISSUE_TEMPLATE/abbreviation.yml).
+      const params = new URLSearchParams({
+        template: 'abbreviation.yml',
+        title: `[Abbreviation] ${v.abbreviation} — ${v.title}`,
+        abbreviation: v.abbreviation,
+        full_name: v.title,
+        categories: v.cats.join(', '),
+        definition: v.definition,
+      });
+      window.open(`https://github.com/${GITHUB_REPO}/issues/new?${params}`,
+        '_blank', 'noopener');
+      const duplicate = !!findExisting(v.abbreviation);
       showStatus((duplicate ? S.duplicate + ' ' : '') + S.opened, 'success');
     }
 
@@ -317,7 +476,12 @@
       const overlay = modal.querySelector('.modal-overlay');
       if (overlay) overlay.addEventListener('click', closeModal);
       const cancel = document.getElementById('cancel-btn');
-      if (cancel) cancel.addEventListener('click', () => { closeModal(); if (abbrForm) abbrForm.reset(); showStatus('', ''); });
+      if (cancel) cancel.addEventListener('click', () => {
+        closeModal();
+        if (abbrForm) abbrForm.reset();
+        showStatus('', '');
+        updatePreview();
+      });
       modal.addEventListener('keydown', e => {
         if (e.key === 'Escape') closeModal();
         if (e.key === 'Tab') { // focus trap

@@ -23,3 +23,7 @@ plugins/mkdocs_pivot_table/*.egg-info/
 .github/workflows/test-skip.yml
 plugins/tests/*
 tests/test_*
+
+# Generated abbreviation/category SEO pages (hooks/abbreviations.py)
+docs/en/abbreviations/
+docs/nl/abbreviations/

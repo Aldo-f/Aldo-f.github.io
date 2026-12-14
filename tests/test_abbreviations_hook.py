@@ -162,3 +162,98 @@ def test_on_page_markdown_injects_for_dutch_title(monkeypatch):
     out = abbrev.on_page_markdown("# X", DummyPage("Afkortingen Overzicht"), None, None)
     assert "window.ABBREVIATIONS" in out
     assert "fonts.googleapis.com" not in out
+
+
+# ---- SEO pages, category pages, issue template ----
+
+def _sample_entries():
+    return [
+        {"abbreviation": "CI/CD", "slug": "ci-cd", "source": "CI_CD.md",
+         "answers": [{"title": "Continuous Integration / Continuous Deployment",
+                      "categories": ["devops", "automation"],
+                      "definition": "Automated pipeline practices."}]},
+        {"abbreviation": "RAG", "slug": "rag", "source": "RAG.md",
+         "answers": [{"title": "Retrieval-Augmented Generation",
+                      "categories": ["ai", "llm"],
+                      "definition": "Retrieval grounded generation."}]},
+        {"abbreviation": "mTLS", "slug": "mtls", "source": "mTLS.md",
+         "answers": [{"title": "Mutual TLS", "categories": ["security", "devops"],
+                      "definition": "Both sides authenticate."}]},
+    ]
+
+
+def test_slugify():
+    assert abbrev.slugify("CI/CD") == "ci-cd"
+    assert abbrev.slugify("mTLS") == "mtls"
+    assert abbrev.slugify("RTO/RPO") == "rto-rpo"
+    assert abbrev.slugify("software-engineering") == "software-engineering"
+
+
+def test_entry_page_markdown_en_nl():
+    entries = _sample_entries()
+    en = abbrev._entry_page_markdown(entries[1], entries, "en")
+    assert 'title: "RAG — Retrieval-Augmented Generation"' in en
+    assert "description:" in en and "What does RAG mean?" in en
+    assert "[ai](category/ai.md)" in en
+    assert "data-copy-text=" in en
+    assert "abbreviations/RAG.md" in en  # source link
+    assert "template=abbreviation.yml" in en
+    assert "/nl/abbreviations/rag/" in en  # other-language link
+    nl = abbrev._entry_page_markdown(entries[1], entries, "nl")
+    assert "Wat betekent RAG?" in nl
+    assert "Gerelateerde" in nl or "Categorieën" in nl
+
+
+def test_entry_page_related_and_prev_next():
+    entries = _sample_entries()
+    page = abbrev._entry_page_markdown(entries[0], entries, "en")
+    assert "Related abbreviations" in page
+    assert "[mTLS" in page  # shares devops
+    assert "Next: RAG" in page
+
+
+def test_category_page_and_generation(tmp_path):
+    entries = _sample_entries()
+    docs = tmp_path / "en"
+    docs.mkdir()
+    written = abbrev._generate_pages(docs, "en", entries)
+    names = {p.name for p in written}
+    assert {"ci-cd.md", "rag.md", "mtls.md", "ai.md", "devops.md"} <= names
+    devops = (docs / "abbreviations/category/devops.md").read_text(encoding="utf-8")
+    assert "CI/CD" in devops and "mTLS" in devops
+    assert "../ci-cd.md" in devops
+    # stale generated page is removed on regeneration
+    stale = docs / "abbreviations/gone.md"
+    stale.write_text(abbrev.GENERATED_MARKER + "\nold", encoding="utf-8")
+    abbrev._generate_pages(docs, "en", entries)
+    assert not stale.exists()
+
+
+def test_seo_head_json_ld(monkeypatch):
+    monkeypatch.setattr(abbrev, "_abbreviations", _sample_entries())
+    page = types.SimpleNamespace(
+        file=types.SimpleNamespace(src_path="abbreviations/rag.md"),
+        canonical_url="https://aldo-f.github.io/abbreviations/rag/",
+        meta={"title": "RAG — Retrieval-Augmented Generation", "description": "d"},
+        title="RAG",
+    )
+    head = abbrev._seo_head(page)
+    assert 'property="og:title"' in head
+    assert 'hreflang="nl" href="https://aldo-f.github.io/nl/abbreviations/rag/"' in head
+    assert '"@type": "DefinedTerm"' in head
+    assert '"name": "RAG"' in head
+
+
+def test_issue_template_yaml():
+    yaml = pytest.importorskip("yaml")
+    root = Path(__file__).resolve().parent.parent
+    form = yaml.safe_load(
+        (root / ".github/ISSUE_TEMPLATE/abbreviation.yml").read_text(encoding="utf-8")
+    )
+    assert "abbreviation" in form["labels"]
+    ids = {item.get("id") for item in form["body"]}
+    assert {"abbreviation", "full_name", "categories", "definition"} <= ids
+    config = yaml.safe_load(
+        (root / ".github/ISSUE_TEMPLATE/config.yml").read_text(encoding="utf-8")
+    )
+    assert config["contact_links"]

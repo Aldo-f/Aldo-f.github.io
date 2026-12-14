@@ -1,0 +1,61 @@
+name: "🔤 Add abbreviation"
+description: Propose a new abbreviation (or an extra definition) for the abbreviations cheatsheet at aldo-f.github.io/abbreviations
+title: "[Abbreviation] "
+labels: ["abbreviation", "abbreviation-proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for proposing an abbreviation! It will get its own page
+        (`/abbreviations/<slug>/`) plus category pages once merged.
+        You can also use the **+ Add Abbreviation** form on
+        https://aldo-f.github.io/abbreviations/ — it pre-fills this form.
+  - type: input
+    id: abbreviation
+    attributes:
+      label: Abbreviation
+      description: "2-15 characters: letters, digits and / + . _ - (e.g. CI/CD, K3s, mTLS). Keep the real casing."
+      placeholder: "e.g. OOM"
+    validations:
+      required: true
+  - type: input
+    id: full_name
+    attributes:
+      label: Full name / title
+      description: What the abbreviation stands for.
+      placeholder: "e.g. Out of Memory"
+    validations:
+      required: true
+  - type: input
+    id: categories
+    attributes:
+      label: Categories
+      description: "Comma-separated lowercase tags, reuse existing ones where possible (ai, kubernetes, security, devops, software-engineering, reliability, …)."
+      placeholder: "e.g. kubernetes, infrastructure, reliability"
+    validations:
+      required: true
+  - type: textarea
+    id: definition
+    attributes:
+      label: Definition
+      description: One clear sentence or short paragraph explaining what it means and why it matters.
+      placeholder: "A clear, concise definition…"
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source / reference (optional)
+      description: Link or reference backing this definition, if any.
+      placeholder: "https://…"
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I checked the cheatsheet — this is new, or an extra definition for an existing abbreviation.
+          required: true
+        - label: The definition is my own wording (not copied from a copyrighted source).
+          required: true

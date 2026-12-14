@@ -1,5 +1,6 @@
 ---
 title: Afkortingen Overzicht
+description: Doorzoekbaar overzicht van technische afkortingen (DRY, YAGNI, TDD, RAG, CI/CD, mTLS…) met definities, categorieën en een eigen pagina per afkorting.
 ---
 <div id="abbreviations-page" data-lang="nl">
   <header class="page-header">
@@ -32,17 +33,67 @@ title: Afkortingen Overzicht
       <option value="csv">CSV</option>
       <option value="md">Markdown</option>
     </select>
-    <a
-      id="add-link"
-      class="add-link"
-      href="https://github.com/Aldo-f/aldo-f.github.io/new/main/abbreviations/TEMPLATE.md"
-      target="_blank"
-      rel="noopener"
-      aria-label="Voeg een nieuwe afkorting toe op GitHub"
-    >+ Voeg Afkorting Toe</a>
+    <button
+      id="add-btn"
+      class="add-btn"
+      type="button"
+      aria-label="Voeg afkorting toe"
+    >+ Voeg Afkorting Toe</button>
   </div>
 
   <div id="category-chips" class="category-chips" role="group" aria-label="Filter op categorie"></div>
+
+
+  <!-- Add Abbreviation Modal -->
+  <div id="add-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <h2 id="modal-title">Voeg Afkorting Toe</h2>
+      <form id="abbr-form" novalidate>
+        <div class="form-group">
+          <label for="abbr-abbreviation">Afkorting</label>
+          <input type="text" id="abbr-abbreviation" name="abbreviation" required
+                 maxlength="15"
+                 placeholder="bijv. OOM, TDD, CI/CD"
+                 title="2-15 tekens: letters, cijfers en / + . _ -"
+                 aria-describedby="abbr-hint">
+          <span id="abbr-hint" class="hint">2-15 tekens, bijv. OOM, CI/CD, K3s, mTLS</span>
+          <span id="abbr-duplicate-hint" class="hint" aria-live="polite"></span>
+        </div>
+        <div class="form-group">
+          <label for="abbr-title">Titel</label>
+          <input type="text" id="abbr-title" name="title" required
+                 placeholder="bijv. Out of Memory">
+        </div>
+        <div class="form-group">
+          <label for="abbr-categories">Categorieën</label>
+          <input type="text" id="abbr-categories" name="categories" required
+                 placeholder="bijv. kubernetes, infrastructure, reliability">
+          <span class="hint">Komma-gescheiden tags — klik een suggestie om toe te voegen</span>
+          <div id="cat-suggestions" class="cat-suggestions" role="group" aria-label="Voorgestelde categorieën"></div>
+        </div>
+        <div class="form-group">
+          <label for="abbr-definition">Definitie</label>
+          <textarea id="abbr-definition" name="definition" required rows="3"
+                    placeholder="Een duidelijke, beknopte definitie..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Voorbeeld</label>
+          <div id="abbr-preview" aria-live="polite"></div>
+          <details class="md-details">
+            <summary>Gegenereerde markdown (abbreviations/&lt;ABBR&gt;.md)</summary>
+            <pre id="abbr-markdown" class="md-preview"></pre>
+            <button type="button" id="copy-md-btn" class="btn-cancel">Kopieer markdown</button>
+          </details>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="cancel-btn" class="btn-cancel">Annuleer</button>
+          <button type="submit" id="submit-btn" class="btn-submit">Open GitHub-issueformulier</button>
+        </div>
+        <div id="form-status" class="form-status" aria-live="polite"></div>
+      </form>
+    </div>
+  </div>
 
   <div id="cards" role="list" aria-live="polite"></div>
 
@@ -73,8 +124,8 @@ abbreviation: FOMO
       </li>
     </ol>
     <p>
-      <a href="https://github.com/Aldo-f/aldo-f.github.io/new/main/abbreviations/TEMPLATE.md" target="_blank" rel="noopener">
-        GitHub shortcut: open de template
+      <a href="https://github.com/Aldo-f/Aldo-f.github.io/issues/new?template=abbreviation.yml" target="_blank" rel="noopener">
+        GitHub shortcut: open het Add abbreviation-issueformulier
       </a>
     </p>
   </div>
