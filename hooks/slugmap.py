@@ -33,10 +33,12 @@ _SWITCH_JS = """\
 (function () {
   'use strict';
   var map = null;
-  fetch('/slugmap.json', { cache: 'no-cache' })
+  function loadMap(){ fetch('/slugmap.json', { cache: 'no-cache' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) { map = j; })
-    .catch(function () { map = null; });
+    .catch(function () { map = null; }); }
+  if ('requestIdleCallback' in window) requestIdleCallback(loadMap,{timeout:4000});
+  else setTimeout(loadMap,2000);
 
   function currentPath() {
     var p = location.pathname;

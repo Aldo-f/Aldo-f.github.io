@@ -44,8 +44,10 @@ def on_post_build(*, config, **kwargs):
     String(d.getHours()).padStart(2,'0') + ':' +
     String(d.getMinutes()).padStart(2,'0') + ' ' +
     d.toLocaleTimeString(undefined, {timeZoneName:'short'});
-  var el = document.getElementById('build-timestamp');
-  if (el) el.textContent = '— Build ' + formatted;
+  function stamp(){var el=document.getElementById('build-timestamp');
+    if (el) el.textContent = '— Build ' + formatted;}
+  if ('requestIdleCallback' in window) requestIdleCallback(stamp,{timeout:4000});
+  else setTimeout(stamp,2000);
 })();
 """,
         encoding="utf-8",

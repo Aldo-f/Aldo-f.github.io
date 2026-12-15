@@ -49,7 +49,7 @@
 #abbreviations-page .chip-page-link:hover{opacity:1}
 /* Cards */
 #abbreviations-page #cards{display:grid;gap:12px;min-height:100px}
-#abbreviations-page .card{background:var(--abbr-bg);border:1px solid var(--abbr-border);border-radius:var(--abbr-radius);overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 300px}
+#abbreviations-page .card{background:var(--abbr-bg);border:1px solid var(--abbr-border);border-radius:var(--abbr-radius);overflow:hidden}
 #abbreviations-page .card:hover,#abbreviations-page .card.open{border-color:var(--abbr-primary)}
 #abbreviations-page .card-header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--abbr-tonal)}
 #abbreviations-page .card-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:none;cursor:pointer;text-align:left;padding:0;color:var(--abbr-fg);font:inherit}
