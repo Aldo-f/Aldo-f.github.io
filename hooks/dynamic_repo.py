@@ -64,8 +64,9 @@ def _get_js() -> str:
       if (link) link.href = repoUrl;
       if (repoDiv) {{
         repoDiv.textContent = repoName;
-        // Fetch and append stats
-        fetchRepoStats(repoUrl, repoDiv);
+        // Fetch stats when idle so it never competes with page load.
+        if ('requestIdleCallback' in window) requestIdleCallback(function(){{ fetchRepoStats(repoUrl, repoDiv); }}, {{timeout: 4000}});
+        else setTimeout(function(){{ fetchRepoStats(repoUrl, repoDiv); }}, 2000);
       }}
     }});
   }}

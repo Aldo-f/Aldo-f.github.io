@@ -1,11 +1,3 @@
 {% extends "base.html" %}
-
-{% block extrahead %}
-  {{ super() }}
-  <link rel="stylesheet" href="{{ base_url }}assets/css/lightbox.css">
-{% endblock %}
-
-{% block scripts %}
-  {{ super() }}
-  <script src="{{ base_url }}assets/javascripts/lightbox.js"></script>
-{% endblock %}
+{# Lightbox assets are registered by hooks/lightbox.py via extra_css/
+   extra_javascript; do not re-add them here (duplicate + broken path). #}

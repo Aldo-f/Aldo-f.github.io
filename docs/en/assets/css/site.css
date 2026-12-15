@@ -20,3 +20,5 @@
 .md-typeset table{display:block;overflow-x:auto}
 @media print{.md-header,.md-footer,.chat-fab,.chat-panel{display:none!important}.md-main{margin:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.md-nav__button img,.md-header__button.md-logo img{width:48px;height:48px;aspect-ratio:1}

@@ -4,7 +4,7 @@
 #abbreviations-page{
   --abbr-primary:var(--md-primary-fg-color);--abbr-accent:var(--md-accent-fg-color);
   --abbr-bg:var(--md-default-bg-color);--abbr-fg:var(--md-default-fg-color);
-  --abbr-muted:var(--md-default-fg-color--light);
+  --abbr-muted:color-mix(in srgb,var(--md-default-fg-color--light) 82%,var(--md-default-fg-color));
   --abbr-border:var(--md-default-fg-color--lightest);
   --abbr-tonal:color-mix(in srgb,var(--abbr-primary) 10%,var(--abbr-bg));
   --abbr-tonal-strong:color-mix(in srgb,var(--abbr-primary) 18%,var(--abbr-bg));
@@ -49,7 +49,7 @@
 #abbreviations-page .chip-page-link:hover{opacity:1}
 /* Cards */
 #abbreviations-page #cards{display:grid;gap:12px;min-height:100px}
-#abbreviations-page .card{background:var(--abbr-bg);border:1px solid var(--abbr-border);border-radius:var(--abbr-radius);overflow:hidden}
+#abbreviations-page .card{background:var(--abbr-bg);border:1px solid var(--abbr-border);border-radius:var(--abbr-radius);overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 300px}
 #abbreviations-page .card:hover,#abbreviations-page .card.open{border-color:var(--abbr-primary)}
 #abbreviations-page .card-header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--abbr-tonal)}
 #abbreviations-page .card-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:none;cursor:pointer;text-align:left;padding:0;color:var(--abbr-fg);font:inherit}
@@ -57,17 +57,17 @@
 #abbreviations-page .card-titles{flex:1;min-width:0;color:var(--abbr-muted);font-size:.8125rem;line-height:1.4;overflow-wrap:anywhere}
 #abbreviations-page .arrow{transition:transform .25s;color:var(--abbr-muted);flex-shrink:0}
 #abbreviations-page .card.open .arrow{transform:rotate(180deg)}
-#abbreviations-page .details-link{font-size:.85em;white-space:nowrap;text-decoration:none;opacity:.85}
-#abbreviations-page .copy-btn{flex-shrink:0;padding:5px 10px;background:transparent;color:var(--abbr-fg);border:1px solid var(--abbr-border);border-radius:var(--abbr-radius-sm);font:inherit;font-size:.75rem;cursor:pointer}
+#abbreviations-page .details-link{font-size:.85em;font-weight:600;white-space:nowrap;text-decoration:underline;text-underline-offset:2px;color:color-mix(in srgb,var(--abbr-primary) 82%,var(--abbr-fg));padding:6px 2px}
+#abbreviations-page .copy-btn{flex-shrink:0;min-height:32px;padding:5px 10px;background:transparent;color:var(--abbr-fg);border:1px solid var(--abbr-border);border-radius:var(--abbr-radius-sm);font:inherit;font-size:.75rem;cursor:pointer}
 #abbreviations-page .copy-btn:hover{border-color:var(--abbr-primary);color:var(--abbr-primary)}
 #abbreviations-page .card-body{max-height:0;overflow:hidden;transition:max-height .3s ease,padding .3s ease}
 #abbreviations-page .card.open .card-body{max-height:2000px;padding:12px 14px 14px}
 #abbreviations-page .answer{border-left:3px solid var(--abbr-primary);padding:10px 14px;margin-bottom:8px;background:var(--abbr-tonal);border-radius:0 var(--abbr-radius-sm) var(--abbr-radius-sm) 0}
 #abbreviations-page .answer:last-child{margin-bottom:0}
-#abbreviations-page .answer h3{font-size:.875rem;margin:0 0 4px}
+#abbreviations-page .answer h2,#abbreviations-page .answer h3{font-size:.875rem;margin:0 0 4px}
 #abbreviations-page .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-#abbreviations-page .tag{font-size:.75rem;padding:3px 10px;border-radius:999px;background:var(--abbr-tonal-strong);color:var(--abbr-primary);font-weight:600;text-decoration:none}
-#abbreviations-page .definition{color:var(--abbr-muted);font-size:.875rem;margin:0}
+#abbreviations-page .tag{display:inline-flex;align-items:center;min-height:24px;font-size:.75rem;padding:3px 10px;border-radius:999px;background:var(--abbr-tonal-strong);color:var(--abbr-primary);font-weight:600;text-decoration:none}
+#abbreviations-page .definition{color:color-mix(in srgb,var(--abbr-fg) 80%,var(--abbr-bg));font-size:.875rem;margin:0}
 #abbreviations-page mark{background:color-mix(in srgb,#ffeb3b 55%,var(--abbr-bg));color:inherit;padding:0 1px;border-radius:2px}
 #abbreviations-page .no-results{text-align:center;padding:48px 16px;color:var(--abbr-muted)}
 #abbreviations-page .howto{border:1px solid var(--abbr-border);border-radius:var(--abbr-radius);padding:24px;margin-top:32px}

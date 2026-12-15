@@ -147,7 +147,8 @@ _CHAT_JS_TEMPLATE = r"""(function () {
       const json=await res.json();if(!(res.ok&&json&&json.status==='ok'))return;}catch(e){return;}
     build();
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+  function idleInit(){if('requestIdleCallback' in window)requestIdleCallback(init,{timeout:3000});else setTimeout(init,1500);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',idleInit);else idleInit();
 })();
 """
 

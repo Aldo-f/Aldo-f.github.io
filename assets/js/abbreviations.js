@@ -196,6 +196,7 @@
       const cat = activeCategory;
       const openIds = new Set([...cardsContainer.querySelectorAll('.card.open')].map(c => c.id));
       cardsContainer.innerHTML = '';
+      const frag = document.createDocumentFragment();
       visible = [];
       let totalAnswers = 0;
 
@@ -208,6 +209,7 @@
 
         const card = document.createElement('article');
         card.className = 'card';
+        card.setAttribute('role', 'listitem');
         card.id = slug(abbr.abbreviation);
         // Auto-open when searching/filtering or deep-linked, keep manual state otherwise.
         if (firstRender || tokens.length || cat || openIds.has(card.id) ||
@@ -258,16 +260,17 @@
         answers.forEach(a => {
           const el = document.createElement('div');
           el.className = 'answer';
-          el.innerHTML = `<h3>${highlight(a.title || '', tokens)}</h3>` +
+          el.innerHTML = `<h2>${highlight(a.title || '', tokens)}</h2>` +
             `<div class="tags">${(a.categories || []).map(c =>
               `<a class="tag" href="${base}category/${pageSlug(c)}/" title="${escapeHtml(S.categoryPage)}: ${escapeHtml(c)}">${escapeHtml(c)}</a>`).join('')}</div>` +
             `<p class="definition">${highlight(a.definition || '', tokens)}</p>`;
           body.appendChild(el);
         });
         card.append(header, body);
-        cardsContainer.appendChild(card);
+        frag.appendChild(card);
       });
 
+      cardsContainer.appendChild(frag);
       firstRender = false;
   if (toggleAllBtn) {
     const allOpen = visible.length > 0 &&
@@ -555,6 +558,11 @@
     });
     window.addEventListener('hashchange', render);
 
+    const searchDialog = document.querySelector('.md-search[role="dialog"]');
+    if (searchDialog && !searchDialog.getAttribute('aria-label'))
+      searchDialog.setAttribute('aria-label', lang === 'nl' ? 'Zoeken' : 'Search');
+    document.querySelectorAll('.md-nav__button img, .md-header__button.md-logo img')
+      .forEach(img => { img.width = 48; img.height = 48; });
     render();
   }
 
