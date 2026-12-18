@@ -216,15 +216,16 @@ def _truncate(text: str, limit: int = 155) -> str:
     return text[: limit - 1].rsplit(" ", 1)[0] + "…"
 
 
-def _front_matter(title: str, description: str) -> str:
-    return (
+def _front_matter(title: str, description: str, tags: list | None = None) -> str:
+    fm = (
         "---\n"
         f"title: {json.dumps(title, ensure_ascii=False)}\n"
         f"description: {json.dumps(_truncate(description), ensure_ascii=False)}\n"
-        "hide:\n  - toc\n"
-        "---\n"
-        f"{GENERATED_MARKER}\n\n"
     )
+    if tags is not None:
+        fm += f"tags: {json.dumps(tags, ensure_ascii=False)}\n"
+    fm += "hide:\n  - toc\n"
+    return fm + "---\n" + f"{GENERATED_MARKER}\n\n"
 
 
 def _entry_url(entry: dict[str, Any], lang: str) -> str:
@@ -249,7 +250,7 @@ def _entry_page_markdown(
     )
     other_lang = "en" if lang == "nl" else "nl"
     lines = [
-        _front_matter(title, description),
+        _front_matter(title, description, [abbr]),
         (
             f"[{s['home']}](../index.md) › [{s['cheatsheet']}](../abbreviations.md) › {abbr}"
             f" · [{s['other_lang']}]({_entry_url(entry, other_lang)})"
