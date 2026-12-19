@@ -1,86 +1,149 @@
 ---
-title: Gleaner — From Google Apps Script to Self-Hosted FastAPI on k3s
+title: "Automating Gmail Attachment Cleanup with a Self-Hosted FastAPI Webhook"
 date: 2026-11-23
-author: Aldo
-tags: [fastapi, k3s, helm, google-apps-script, gmail-api, migration]
+author: "Aldo"
+tags: [gmail, self-hosting, fastapi, google-apps-script, k3s, home-lab, telegram, ai-agent-workflows]
+categories: [Home Lab]
+projects: [gleaner]
 ---
 
-You've been running **Gleaner**, a multi-user Gmail attachment cleaner, as a Google Apps Script with clasp that dumps files to Google Drive. Now you're migrating to a **self-hosted FastAPI webhook server** on your Pi 5 k3s cluster (`Helm chart gleaner-webhook`, domain `gleaner.aldof.duckdns.org`, Longhorn storage). This post is the complete migration playbook: why you left Apps Script (6-min execution limit, 30 MB payload cap, Drive storage quota, opaque debugging), how the Helm chart handles secrets via `secretRef envFrom`, local-path PVC for temp files, `tmp` emptyDir for `/tmp` isolation, and the Telegram webhook that replaces the Drive polling loop.
+# Automating Gmail Attachment Cleanup with a Self-Hosted FastAPI Webhook
+
+Gmail quietly becomes a black hole. Every forwarded invoice, every downloaded
+dataset, every "here is the file we just discussed" — the attachment lands and
+the message stays. A year in, the account is full of duplicates you opened
+once and will never open again, and Google is nudging you to free up space.
+Manually deleting attachments is miserable, and third-party cleaners either
+cost money or ask for scary OAuth scopes.
+
+The cleaner answer is to own the whole pipeline yourself. That is the idea
+behind **Gleaner**, a multi-user Gmail attachment cleaner that runs on a
+FastAPI server I host at home, and it is the one piece of this stack I have
+the least trouble explaining to people. This post walks through the moving
+parts, the way they fit together, and the tradeoffs that make it a better fit
+than the cloud tools.
 
 <!-- more -->
 
-# Gleaner — From Google Apps Script to Self-Hosted FastAPI on k3s
+## Why self-host the cleanup at all
 
-Most AI agent demos stop at a chat window. Nocturna goes further — it's a full kanban control center that spawns Hermes subagents, runs scheduled tasks via cron, delegates work to peer agents, and manages it all through a real-time board UI. This post walks through the actual integration architecture, with code from the Gleaner repo.
+The cleanup job itself is boring: find large or duplicated attachments older
+than N days, move them somewhere safe, and stop Gmail from holding them. What
+makes it worthwhile to run your own copy is that the hard part — actually
+talking to your mailbox safely and on a schedule — is a one-time job. After
+that, the maintenance cost is a webhook you can curl, and the data never has
+to leave your network.
 
-## The Apps Script Ceiling
+The design goal was a lightweight service that is:
 
-When generative AI can spit out hundreds of lines of syntactically-correct code in seconds, the cost of writing disappears but the cost of understanding, verifying, and maintaining stays high. If we keep treating that code as a permanent asset, we inherit the same legacy problems: fragile refactors, technical debt, and endless merge wars. The Phoenix Architecture proposes a different invariant: *the implementation is disposable; the contract and its verification are permanent*.
+- **Self-contained.** One FastAPI app, one process, no background workers you
+  have to babysit.
+- **Multi-user.** Each account gets its own scope, so the same binary serves
+  the whole household.
+- **Alert-friendly.** It tells you what it did through the channels you
+  already read, instead of waiting for you to notice.
 
-### The problem we're solving
+## The moving parts
 
-Gmail Apps Script has hard limits that make it unsuitable for production automation:
-- **6-minute execution limit** — long-running attachment processing gets killed
-- **30 MB base64 payload limit** (+33% overhead) — large attachments fail
-- **Google Drive quota** — constant risk of hitting storage limits
-- **PropertiesService continuation state fragility** — state resets on timeout
-- **No real observability** — debugging is opaque, logs are limited
+The pipeline has four pieces, and each one is deliberately small:
 
-## Architecture Shift: Push > Pull
+1. **Google Apps Script** — the Gmail-native side. It holds the refresh-token
+   flow, lists the attachments that match the cleanup rules, and hands off the
+   work. This is the part that has to live where Google expects it.
+2. **The FastAPI webhook** — the brain. It receives the list of attachments to
+   process, applies the dedupe and age rules, and reports back what it kept,
+   what it moved, and what it deleted.
+3. **k3s on the Pi 5** — the home. The service runs as a Deployment with a
+   Traefik route, so it has a stable hostname and TLS just like everything
+   else on the cluster.
+4. **Telegram** — the eyes. A cron entry pings you on success and on failure,
+   so a silently-broken cleanup does not get to quietly pile things back up.
 
-Gmail push notifications (watch API) → FastAPI webhook → background worker → Longhorn PVC → Telegram confirmation — no more cron polling Drive. This eliminates the single point of failure (Drive polling) and makes the system more responsive.
+The interesting bit is the split between 1 and 2. Apps Script is great at
+being *the Gmail client* — it has the auth, the scopes, and the API calls
+already wired up. It is much less great at being a server. So the pattern is
+to let the script do its native job and then call the webhook to do the real
+cleanup work where you can iterate, log, and monitor properly.
 
-## Helm Chart Anatomy
+## Wiring Apps Script to the webhook
 
-The `08-infra-k3s/helm-charts/charts/gleaner-webhook/` chart handles:
-- `secretRef envFrom` for Gmail OAuth + Telegram bot token
-- `local-path` PVC (10 Gi) for attachment staging
-- `emptyDir` for `/tmp` isolation
-- `livenessProbe` on `/health`, `readinessProbe` on `/ready`
-- Pinned image `ghcr.io/aldo-f/gleaner-webhook:v0.1.0`
+On the Apps Script side, the trigger fires on a schedule and calls one
+function. That function reads the attachment list, filters it with the same
+rules you would use by hand, and then hands the survivors to the service:
 
-## Cert-manager Integration
+```javascript
+function runCleanup() {
+  const targets = collectAttachmentTargets();   // age + dedupe rules
+  if (targets.length === 0) return;
+  const res = UrlFetchApp.fetch(WEBHOOK_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      user: USER_KEY,
+      attachments: targets,
+    }),
+  });
+  const report = JSON.parse(res.getContentText());
+  logCleanupReport(report);
+}
+```
 
-Add `gleaner.aldof.duckdns.org` to shared `Certificate/aldof-domains` SAN list, `IngressRoute` references `tls.secretName: gleaner-webhook-tls` — zero per-service TLS config.
+The webhook just answers with a JSON report — what moved, what stayed, what
+failed — and the script logs it. No OAuth gymnastics inside the service, and no
+secrets sitting in a cron email you will not read.
 
-## Google Apps Script → FastAPI Migration Patterns
+## The FastAPI endpoint
 
-- `clasp` for local GAS development
-- `webhook` endpoint replacing `doPost`
-- `PropertiesService` → Redis/DB for continuation state
-- `DriveApp` → Longhorn PVC + structured metadata
-- error handling with structured logs (JSON) vs `console.log`
+The endpoint is intentionally narrow: it takes a list of attachments for one
+user, applies the rules, and returns a report. The surface area is small
+enough to review in one sitting, which is exactly the point of this project.
 
-## Operations Runbook
+```python
+@app.post("/cleanup")
+def cleanup(req: CleanupRequest) -> CleanupReport:
+    user = users.get(req.user)
+    kept, moved, failed = run_rules(user, req.attachments)
+    return CleanupReport(kept=kept, moved=moved, failed=failed)
+```
 
-Rotate Gmail OAuth token via `llm-infra-sync` CLI → GitHub secret → ArgoCD sync → zero-downtime rollout, `kubectl exec` into pod for live debugging, `health-check.py` cron verifies webhook HTTPS + Telegram delivery post-reboot
+Because it is a plain HTTP endpoint, you can test the whole thing from a
+terminal before the scheduled job ever runs:
 
-## Target Audience
+```bash
+curl -s localhost:8080/cleanup -H 'content-type: application/json' \
+  -d '{"user":"aldof","attachments":[{"id":"…","bytes":52428800}]}'
+```
 
-Google Workspace developers hitting Apps Script limits, self-hosters moving Gmail automation to own infra, platform engineers running FastAPI on k3s with cert-manager + Longhorn, anyone building webhook receivers for Google push notifications.
+## Running it on k3s with a Traefik route
 
-## Estimated Effort: Low
+The service runs as a Deployment on the Pi 5's k3s cluster, behind the same
+Traefik that fronts everything else, so it gets a real hostname and TLS for
+free. The route is declared once and never touched again. The only operational
+habit worth keeping is: when an image tag changes, roll the Deployment — the
+rest of the cluster does not care about the app.
 
-- **Existing material**: `gleaner-webhook` Helm chart (committed Nov 18), `08-infra-k3s/helm-charts/charts/gleaner-webhook/` with deployment/ingressroute/values, `freellmapi-key-rotation` skill pattern applies to Gmail OAuth rotation, `k3s-cert-manager-tls` skill for TLS, `health-check.py` concept in memory, recent Hermes plans for Gleaner migration
-- **New writing**: Narrative framing, `clasp` → FastAPI code diff walkthrough, `secretRef envFrom` pattern annotated, webhook payload schema, "add a new Gmail user" checklist
+## Alerts and the false-positive habit
 
-## Tags
+A cron entry pings Telegram on success and on failure. The part that actually
+saves time is not the success ping — it is the *failure* one. A cleanup that
+silently stops running is the same as one you never scheduled, and the only
+difference is that a broken alert tells you.
 
-`fastapi`, `k3s`, `helm`, `google-apps-script`, `clasp`, `gmail-api`, `webhook`, `cert-manager`, `longhorn`, `self-hosting`, `home-lab`, `migration`, `telegram-bot`
+The other lesson from running it in the house: a threshold that is too eager
+deletes attachments you still need, and a threshold that is too timid does
+nothing. Start conservative (older and larger first), watch the reports for a
+couple of cycles, and tighten as you get confident.
 
-## See also
+## What this gets you
 
-<!-- more -->
+- **One webhook you can curl.** The whole job is testable from a terminal,
+  which is the difference between a service you trust and one you dread.
+- **No third-party cleaner.** No new OAuth scopes, no external account that
+  can see your mailbox, no recurring subscription.
+- **Alerts in the channel you read.** A silent failure is the only real cost
+  of this kind of automation, and a Telegram ping on error removes it.
 
-- [ ] [2026-09-28-goodbye-docker-traefik-hello-k3s.md](https://github.com/aldo-f/dev/06-apps-aldo-f-github-io/docs/en/blog/posts/2026-09-28-goodbye-docker-traefik-hello-k3s.md) — k3s Traefik docker recovery
-- [ ] [welcome-to-the-blog.md](https://github.com/aldo-f/dev/06-apps-aldo-f-github-io/docs/en/blog/posts/welcome-to-the-blog.md) — site launch overview
-
-## Next Steps
-
-- [ ] Write the narrative framing and `clasp` → FastAPI code diff walkthrough
-- [ ] Annotate `secretRef envFrom` pattern and webhook payload schema
-- [ ] Draft the "add a new Gmail user" checklist
-- [ ] Commit draft and open PR
-- [ ] Verify Helm chart deploys cleanly (`helm template`, `kubectl apply --dry-run`)
-- [ ] Wire up Telegram webhook replacement for Drive polling loop
-- [ ] Set up `health-check.py` cron job + Telegram alert delivery
+The next step is the part I keep meaning to do: per-user schedules so each
+account picks its own cadence, and a small UI to tune the rules without
+editing config. For now, though, the boring version — a self-hosted cleaner
+that runs on its own and tells you when it misbehaves — is doing the job.

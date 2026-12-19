@@ -15,7 +15,7 @@ is generated from the project repositories, so what you read matches the code.
 <div class="hero-cta">
 <a href="https://toolbox.vc.usful.be">Open a-toolbox</a>
 <a href="https://aoc.vc.usful.be">Advent of Code</a>
-<a href="blog.md">Blog</a>
+<a href="blog/">Blog</a>
 </div>
 </div>
 
@@ -26,7 +26,7 @@ is generated from the project repositories, so what you read matches the code.
 ## Start here
 
 - New here? Read [what this site is](about.md).
-- Recently written: [the blog](blog.md).
+- Recently written: [the blog](blog/), or find posts [by project](blog/project/).
 - Running my stack along? See the [home-lab documentation](home-lab-docs.md).
 - Looking up a term? [Abbreviations](abbreviations.md).
 

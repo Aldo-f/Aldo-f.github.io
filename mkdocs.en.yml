@@ -56,7 +56,10 @@ plugins:
 nav:
   - Home: index.md
   - About: about.md
-  - Blog: blog.md
+  - Blog:
+      - Blog: blog/index.md
+      - Categories: blog/category/index.md
+      - Projects: blog/project/index.md
   - Projects: projects.md
   - Abbreviations: abbreviations.md
   - Contact: contact.md
