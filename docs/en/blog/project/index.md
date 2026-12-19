@@ -16,7 +16,7 @@ this project overview.
 
 ## Gleaner
 
-- [Automating Gmail Attachment Cleanup with a Self-Hosted FastAPI Webhook](../drafts/2026-11-23-gleaner-fastapi-migration/) — 2026-11-23 *(draft)*
+- [Automating Gmail Attachment Cleanup with a Self-Hosted FastAPI Webhook](../2026/11/23/automating-gmail-attachment-cleanup-with-a-self-hosted-fastapi-webhook/) — 2026-11-23
 
 ## Home Lab
 
