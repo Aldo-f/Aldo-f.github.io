@@ -98,3 +98,4 @@ hooks:
   - hooks/projects_from_nav_repos.py
   - hooks/project_blog_sidebar.py
   - hooks/defer_scripts.py
+  - hooks/markdown_twins.py
