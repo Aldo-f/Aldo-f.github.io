@@ -563,6 +563,9 @@
       searchDialog.setAttribute('aria-label', lang === 'nl' ? 'Zoeken' : 'Search');
     document.querySelectorAll('.md-nav__button img, .md-header__button.md-logo img')
       .forEach(img => { img.width = 48; img.height = 48; });
+    // Pre-fill search box from ?query= deep link so render() filters on load.
+    const q = new URLSearchParams(location.search).get('query');
+    if (q && searchInput) searchInput.value = q.trim();
     render();
   }
 
