@@ -69,6 +69,7 @@ def on_post_build(*, config, **kwargs):
     try:
         from mkdocs.utils import get_relative_url
     except ImportError:
+
         def get_relative_url(from_url, to_url):
             return to_url
 
@@ -146,5 +147,5 @@ def _format_date(post) -> str:
     try:
         # date-objects (yaml) and datetimes both normalize to YYYY-MM-DD
         return date.date().isoformat() if hasattr(date, "date") else str(date)
-    except Exception:
+    except (AttributeError, TypeError):
         return ""
