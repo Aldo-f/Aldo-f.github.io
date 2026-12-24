@@ -205,11 +205,32 @@
       });
       return sc;
     }
+    // All filters live in the URL so a copied link reopens the same view:
+    // ?query=<search>&category=<active category>&category_query=<sidebar search>
     function syncUrl() {
-      const v = searchInput ? searchInput.value.trim() : '';
       const url = new URL(location.href);
-      if (v) url.searchParams.set('query', v); else url.searchParams.delete('query');
+      const set = (name, value) => {
+        if (value) url.searchParams.set(name, value); else url.searchParams.delete(name);
+      };
+      set('query', searchInput ? searchInput.value.trim() : '');
+      set('category', activeCategory);
+      set('category_query', categorySearch ? categorySearch.value.trim() : '');
+      // Drop short aliases accepted on load; canonical names above win.
+      url.searchParams.delete('q');
+      url.searchParams.delete('cat');
       history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+    // Read filters from the URL (initial load + back/forward navigation).
+    // Unknown categories are ignored (and removed by syncUrl on render).
+    function applyUrlFilters() {
+      const params = new URLSearchParams(location.search);
+      const q = params.get('query') ?? params.get('q') ?? '';
+      if (searchInput) searchInput.value = q.trim();
+      const wanted = normalize(params.get('category') ?? params.get('cat') ?? '');
+      activeCategory = categories.find(c =>
+        normalize(c) === wanted || pageSlug(c) === pageSlug(wanted)) || '';
+      const cq = params.get('category_query') ?? '';
+      if (categorySearch) categorySearch.value = cq.trim();
     }
     function render() {
       syncUrl();
@@ -302,7 +323,7 @@
     toggleAllBtn.textContent = allOpen ? S.collapse : S.expand;
   }
   if (countBadge) countBadge.textContent = S.results(visible.length, totalAnswers);
-      if (clearBtn) clearBtn.hidden = !(tokens.length || cat);
+      if (clearBtn) clearBtn.hidden = !(tokens.length || cat || (categorySearch && categorySearch.value.trim()));
       renderCategories();
 
       if (!visible.length) {
@@ -517,7 +538,7 @@
 
     const debounced = debounce(render, 120);
     if (searchInput) searchInput.addEventListener('input', debounced);
-    if (categorySearch) categorySearch.addEventListener('input', renderCategories);
+    if (categorySearch) categorySearch.addEventListener('input', () => { syncUrl(); renderCategories(); });
     if (catToggle && catSidebar) catToggle.addEventListener('click', () => {
       const open = catSidebar.classList.toggle('open');
       catToggle.setAttribute('aria-expanded', String(open));
@@ -525,6 +546,7 @@
     });
     if (clearBtn) clearBtn.addEventListener('click', () => {
       if (searchInput) searchInput.value = '';
+      if (categorySearch) categorySearch.value = '';
       activeCategory = '';
       render();
       if (searchInput) searchInput.focus();
@@ -581,15 +603,15 @@
       }
     });
     window.addEventListener('hashchange', render);
+    window.addEventListener('popstate', () => { applyUrlFilters(); render(); });
 
     const searchDialog = document.querySelector('.md-search[role="dialog"]');
     if (searchDialog && !searchDialog.getAttribute('aria-label'))
       searchDialog.setAttribute('aria-label', lang === 'nl' ? 'Zoeken' : 'Search');
     document.querySelectorAll('.md-nav__button img, .md-header__button.md-logo img')
       .forEach(img => { img.width = 48; img.height = 48; });
-    // Pre-fill search box from ?query= deep link so render() filters on load.
-    const q = new URLSearchParams(location.search).get('query');
-    if (q && searchInput) searchInput.value = q.trim();
+    // Pre-fill every filter from the URL deep link so render() filters on load.
+    applyUrlFilters();
     render();
   }
 

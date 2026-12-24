@@ -298,3 +298,14 @@ def test_issue_template_yaml():
         (root / ".github/ISSUE_TEMPLATE/config.yml").read_text(encoding="utf-8")
     )
     assert config["contact_links"]
+
+
+def test_all_filters_sync_to_url_params():
+    """Search, active category and category-search all round-trip via URL."""
+    root = Path(__file__).resolve().parent.parent
+    js = (root / "assets/js/abbreviations.js").read_text(encoding="utf-8")
+    for param in ("'query'", "'category'", "'category_query'"):
+        assert f"set({param}" in js  # written on every filter change
+    assert "applyUrlFilters()" in js  # read back on load / popstate
+    assert "params.get('category')" in js
+    assert "params.get('category_query')" in js
