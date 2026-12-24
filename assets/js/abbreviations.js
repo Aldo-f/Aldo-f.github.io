@@ -191,7 +191,28 @@
       return tokens.every(t => hay.includes(t));
     }
 
+    // Ranking: exact abbreviation > abbr prefix > title > category > definition.
+    function score(abbr, answers, tokens) {
+      if (!tokens.length) return 0;
+      const q = tokens.join(' '), a = normalize(abbr.abbreviation);
+      let sc = a === q ? 1000 : a.startsWith(q) ? 500 : a.includes(q) ? 300 : 0;
+      answers.forEach(ans => {
+        const t = normalize(ans.title || ''), d = normalize(ans.definition || '');
+        if (t === q) sc = Math.max(sc, 400); else if (t.startsWith(q)) sc = Math.max(sc, 250);
+        else if (t.includes(q)) sc = Math.max(sc, 150);
+        if ((ans.categories || []).some(c => normalize(c).includes(q))) sc = Math.max(sc, 50);
+        if (d.includes(q)) sc = Math.max(sc, 10);
+      });
+      return sc;
+    }
+    function syncUrl() {
+      const v = searchInput ? searchInput.value.trim() : '';
+      const url = new URL(location.href);
+      if (v) url.searchParams.set('query', v); else url.searchParams.delete('query');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
     function render() {
+      syncUrl();
       const tokens = normalize(searchInput ? searchInput.value : '').split(/\s+/).filter(Boolean);
       const cat = activeCategory;
       const openIds = new Set([...cardsContainer.querySelectorAll('.card.open')].map(c => c.id));
@@ -200,10 +221,13 @@
       visible = [];
       let totalAnswers = 0;
 
-      DATA.forEach(abbr => {
+      const ranked = DATA.map(abbr => {
         const answers = (abbr.answers || []).filter(ans => matches(abbr, ans, tokens, cat))
           .sort((a, b) => (a.title || '').localeCompare(b.title || ''));
-        if (!answers.length) return;
+        return { abbr, answers, sc: score(abbr, answers, tokens) };
+      }).filter(x => x.answers.length)
+        .sort((x, y) => y.sc - x.sc || x.abbr.abbreviation.localeCompare(y.abbr.abbreviation));
+      ranked.forEach(({ abbr, answers }) => {
         visible.push({ abbreviation: abbr.abbreviation, answers });
         totalAnswers += answers.length;
 
